@@ -1,0 +1,43 @@
+{% extends "reports/spreadsheet_base.html" %}
+
+{% block page_title %}Parts VII-VIII - Residential Mortgages and Off-Balance Sheet{% endblock %}
+
+{% block spreadsheet_content %}
+<!-- Note for foreign banks -->
+<tr class="subsection-row">
+    <td colspan="6" style="font-style: italic; text-align: center; padding: 10px;">
+        Parts VII and VIII are to be completed by institutions incorporated outside Hong Kong only
+    </td>
+</tr>
+
+<!-- PART VII: Residential mortgages -->
+<tr class="part-header">
+    <td colspan="6">VII. Residential mortgages</td>
+</tr>
+{{ render_spreadsheet_row('VII.a', 'Residential mortgage loans', all_items, report) }}
+{{ render_spreadsheet_row('VII.b', 'Securities backed by, or participations in, residential mortgages', all_items, report) }}
+{{ render_total_row('VII.c', 'Total residential mortgages', all_items, report) }}
+
+<!-- PART VIII: Off-balance sheet exposures -->
+<tr class="part-header">
+    <td colspan="6">VIII. Off-balance sheet exposures (Principal Amount HK$'000)</td>
+</tr>
+{{ render_spreadsheet_row('VIII.a', 'Direct credit substitutes', all_items, report) }}
+{{ render_spreadsheet_row('VIII.b', 'Transaction-related contingent items', all_items, report) }}
+{{ render_spreadsheet_row('VIII.c', 'Trade-related contingent items', all_items, report) }}
+{{ render_spreadsheet_row('VIII.d', 'Sale and repurchase agreements; assets sales with recourse; forward asset purchases; partly paid shares/securities; forward forward deposits', all_items, report) }}
+{{ render_spreadsheet_row('VIII.e', 'Note issuance and revolving underwriting facilities', all_items, report) }}
+<tr class="section-row">
+    <td class="cell-item">VIII.f</td>
+    <td class="cell-desc">Other commitments</td>
+    <td></td><td></td><td></td><td></td>
+</tr>
+{{ render_spreadsheet_row('VIII.f.1', '&nbsp;&nbsp;&nbsp;&nbsp;With original maturity of under 1 year or unconditionally cancellable', all_items, report) }}
+{{ render_spreadsheet_row('VIII.f.2', '&nbsp;&nbsp;&nbsp;&nbsp;With original maturity of 1 year and over', all_items, report) }}
+{{ render_spreadsheet_row('VIII.g', 'Exchange rate contracts', all_items, report) }}
+{{ render_spreadsheet_row('VIII.h', 'Interest rate contracts', all_items, report) }}
+{{ render_spreadsheet_row('VIII.i', 'Equity contracts', all_items, report) }}
+{{ render_spreadsheet_row('VIII.j', 'Precious metals including gold contracts', all_items, report) }}
+{{ render_spreadsheet_row('VIII.k', 'Commodities other than precious metals and gold contracts', all_items, report) }}
+{{ render_total_row('VIII.l', 'Total off-balance sheet exposures', all_items, report) }}
+{% endblock %}

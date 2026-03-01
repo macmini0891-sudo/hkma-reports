@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Loan Account - {{ report.institution.institution_code }} - HKMA Regulatory Reporting{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb -->
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Dashboard</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('main.reports') }}">Reports</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('reports.view_report', id=report.id) }}">{{ report.report_date.strftime('%Y-%m') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('source_data.data_sources', report_id=report.id) }}">Data Sources</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('source_data.loans', report_id=report.id) }}">Loans</a></li>
+        <li class="breadcrumb-item active">Edit {{ loan.loan_reference }}</li>
+    </ol>
+</nav>
+
+<!-- Header -->
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h1 class="display-6 fw-bold">
+            <i class="bi bi-pencil-square"></i> Edit Loan Account
+        </h1>
+    </div>
+    <div class="col-md-4 text-end">
+        <a href="{{ url_for('source_data.loans', report_id=report.id) }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Loans
+        </a>
+    </div>
+</div>
+
+<!-- Edit Form -->
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-bank"></i> {{ loan.loan_reference }}
+            </div>
+            <div class="card-body">
+                <form method="POST" action="">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Loan Reference</label>
+                            <input type="text" name="loan_reference" class="form-control" value="{{ loan.loan_reference }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Facility Type</label>
+                            <select name="facility_type" class="form-select" required>
+                                <option value="overdraft" {{ 'selected' if loan.facility_type == 'overdraft' }}>Overdraft</option>
+                                <option value="term_loan" {{ 'selected' if loan.facility_type == 'term_loan' }}>Term Loan</option>
+                                <option value="trade_finance" {{ 'selected' if loan.facility_type == 'trade_finance' }}>Trade Finance</option>
+                                <option value="mortgage" {{ 'selected' if loan.facility_type == 'mortgage' }}>Mortgage</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Counterparty</label>
+                            <select name="counterparty_id" class="form-select">
+                                <option value="">- Select Counterparty -</option>
+                                {% for cp in counterparties %}
+                                <option value="{{ cp.id }}" {{ 'selected' if loan.counterparty_id == cp.id }}>
+                                    {{ cp.counterparty_code }} - {{ cp.counterparty_name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Loan Status</label>
+                            <select name="loan_status" class="form-select">
+                                <option value="normal" {{ 'selected' if loan.loan_status == 'normal' }}>Normal</option>
+                                <option value="past_due" {{ 'selected' if loan.loan_status == 'past_due' }}>Past Due</option>
+                                <option value="impaired" {{ 'selected' if loan.loan_status == 'impaired' }}>Impaired</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Loan Purpose</label>
+                            <select name="loan_purpose" class="form-select">
+                                <option value="">- Select Purpose -</option>
+                                <option value="import_export" {{ 'selected' if loan.loan_purpose == 'import_export' }}>Import/Export Trade</option>
+                                <option value="merchandising_trade" {{ 'selected' if loan.loan_purpose == 'merchandising_trade' }}>Merchandising Trade</option>
+                                <option value="use_in_hk" {{ 'selected' if loan.loan_purpose == 'use_in_hk' }}>Use in HK</option>
+                                <option value="use_outside_hk" {{ 'selected' if loan.loan_purpose == 'use_outside_hk' }}>Use outside HK</option>
+                                <option value="unknown" {{ 'selected' if loan.loan_purpose == 'unknown' }}>Unknown</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Place of Use</label>
+                            <select name="place_of_use" class="form-select">
+                                <option value="">- Select -</option>
+                                <option value="HK" {{ 'selected' if loan.place_of_use == 'HK' }}>Hong Kong</option>
+                                <option value="outside_HK" {{ 'selected' if loan.place_of_use == 'outside_HK' }}>Outside HK</option>
+                                <option value="unknown" {{ 'selected' if loan.place_of_use == 'unknown' }}>Unknown</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Currency</label>
+                            <select name="currency" class="form-select" required>
+                                <option value="HKD" {{ 'selected' if loan.currency == 'HKD' }}>HKD</option>
+                                <option value="USD" {{ 'selected' if loan.currency == 'USD' }}>USD</option>
+                                <option value="CNY" {{ 'selected' if loan.currency == 'CNY' }}>CNY</option>
+                                <option value="EUR" {{ 'selected' if loan.currency == 'EUR' }}>EUR</option>
+                                <option value="JPY" {{ 'selected' if loan.currency == 'JPY' }}>JPY</option>
+                                <option value="GBP" {{ 'selected' if loan.currency == 'GBP' }}>GBP</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Principal Outstanding</label>
+                            <input type="number" name="principal_outstanding" class="form-control text-end" step="0.01" 
+                                   value="{{ "%.2f"|format(loan.principal_outstanding) }}" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Accrued Interest</label>
+                            <input type="number" name="accrued_interest" class="form-control text-end" step="0.01" 
+                                   value="{{ "%.2f"|format(loan.accrued_interest) }}">
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">HKD Equivalent</label>
+                            <input type="number" name="hkd_equivalent" class="form-control text-end font-monospace fw-bold" step="0.01" 
+                                   value="{{ "%.2f"|format(loan.hkd_equivalent) }}" required>
+                            <div class="form-text">This is the amount used for MA(BS)1 aggregation</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Exchange Rate</label>
+                            <input type="number" name="exchange_rate" class="form-control text-end" step="0.00000001" 
+                                   value="{{ "%.8f"|format(loan.exchange_rate) }}">
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Maturity Bucket</label>
+                            <select name="maturity_bucket" class="form-select">
+                                <option value="">- Select -</option>
+                                <option value="on_demand" {{ 'selected' if loan.maturity_bucket == 'on_demand' }}>On Demand</option>
+                                <option value="up_to_1_month" {{ 'selected' if loan.maturity_bucket == 'up_to_1_month' }}>Up to 1 Month</option>
+                                <option value="1_to_3_months" {{ 'selected' if loan.maturity_bucket == '1_to_3_months' }}>1 to 3 Months</option>
+                                <option value="3_to_12_months" {{ 'selected' if loan.maturity_bucket == '3_to_12_months' }}>3 to 12 Months</option>
+                                <option value="over_1_year" {{ 'selected' if loan.maturity_bucket == 'over_1_year' }}>Over 1 Year</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Specific Provision</label>
+                            <input type="number" name="specific_provision" class="form-control text-end" step="0.01" 
+                                   value="{{ "%.2f"|format(loan.specific_provision) }}">
+                        </div>
+                    </div>
+
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" name="is_mainland_china_exposure" class="form-check-input" id="is_mainland_china_exposure" 
+                               {{ 'checked' if loan.is_mainland_china_exposure }}>
+                        <label class="form-check-label" for="is_mainland_china_exposure">Mainland China Exposure</label>
+                    </div>
+
+                    <div class="alert alert-warning">
+                        <i class="bi bi-exclamation-triangle"></i>
+                        <strong>After saving:</strong> You must 
+                        <a href="{{ url_for('source_data.aggregate_report', report_id=report.id) }}" class="alert-link">run aggregation</a> 
+                        for changes to appear in the MA(BS)1 report.
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('source_data.loans', report_id=report.id) }}" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Save Changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

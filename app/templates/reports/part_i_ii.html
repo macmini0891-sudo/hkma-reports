@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+
+{% block title %}{{ section_title }} - {{ report.institution.institution_code }} - HKMA Regulatory Reporting{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb -->
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Dashboard</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('main.reports') }}">Reports</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('reports.view_report', id=report.id) }}">{{ report.report_date.strftime('%Y-%m') }}</a></li>
+        <li class="breadcrumb-item active">{{ section_title }}</li>
+    </ol>
+</nav>
+
+<!-- Header -->
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h1 class="display-6 fw-bold">
+            <i class="bi bi-table"></i> {{ section_title }}
+        </h1>
+        <p class="text-muted">
+            {% if section == 'liabilities' %}
+            Aggregated from: Deposits, Due-to-Banks, Repos, NCDs issued, GL Accounts
+            {% else %}
+            Aggregated from: Loans, Due-from-Banks, Reverse Repos, NCDs held, Securities, GL Accounts
+            {% endif %}
+            <br>
+            <strong>Institution:</strong> {{ report.institution.name }} | 
+            <strong>Report Date:</strong> {{ report.report_date.strftime('%Y-%m-%d') }}
+        </p>
+    </div>
+    <div class="col-md-4 text-end">
+        <a href="{{ url_for('reports.view_report', id=report.id) }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Report
+        </a>
+    </div>
+</div>
+
+<!-- Legend -->
+<div class="row mb-3">
+    <div class="col-md-12">
+        <div class="d-flex gap-3 flex-wrap">
+            <span class="badge bg-info">Auto-aggregated from source</span>
+            <span class="badge bg-warning text-dark">Manually adjusted</span>
+            <span class="badge bg-secondary">Not populated</span>
+            <span class="badge bg-light text-dark border" style="background-color: #e9ecef !important;">Calculated total (click to see formula)</span>
+        </div>
+    </div>
+</div>
+
+<!-- Data Table -->
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-list"></i> Aggregated Data
+        {% if report.status == 'draft' %}
+        <span class="badge bg-warning float-end">DRAFT - Editable</span>
+        {% else %}
+        <span class="badge bg-success float-end">SUBMITTED - Read Only</span>
+        {% endif %}
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0" id="reportTable">
+                <thead class="table-dark">
+                    <tr>
+                        <th style="width: 5%">Item</th>
+                        <th style="width: 35%">Description</th>
+                        <th class="text-end" style="width: 12%">HK$</th>
+                        <th class="text-end" style="width: 12%">US$</th>
+                        <th class="text-end" style="width: 12%">Other Currencies</th>
+                        <th class="text-end" style="width: 12%">Total (HK$ equiv)</th>
+                        <th style="width: 7%">Status</th>
+                        <th style="width: 5%"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in items %}
+                    {% set is_calculated = item.is_calculated %}
+                    <tr class="{{ 'calculated-row' if is_calculated else ('table-light' if item.item_code in ['1.1', '1.2', '1.3', '5a', '5b', '5c', '6.1a', '6.1b', '6.3a', '6.3b', '6.3c', '6.3d', '7.1', '7.2', '7.3', '8.1a', '8.1b', '8.1c', '8.1d', '8.2a', '8.2b', '8.2c', '8.2d', '8.3a', '8.3b', '8.3c', '8.3d', '8.4a', '8.4b', '8.4c', '8.4d', '9.1a', '9.1b', '9.1c', '9.1d', '9.2a', '9.2b', '9.2c', '10.1', '10.2', '10.3'] else '') }}"
+                        data-calculated="{{ 'true' if is_calculated else 'false' }}">
+                        <td class="font-monospace">{{ item.item_code }}</td>
+                        <td {% if is_calculated %}style="padding-left: 2rem;"{% endif %}>
+                            {{ item.item_name }}
+                            {% if item.is_manually_adjusted %}
+                            <i class="bi bi-pencil-square text-warning" title="Manually adjusted"></i>
+                            {% endif %}
+                        </td>
+                        {# Get values - for calculated items, compute from components #}
+                        {% set hkd_val = item.get_calculated_value('hkd') if is_calculated else item.amount_hkd %}
+                        {% set usd_val = item.get_calculated_value('usd') if is_calculated else item.amount_usd %}
+                        {% set other_val = item.get_calculated_value('other') if is_calculated else item.amount_other %}
+                        {% set total_val = item.get_calculated_value('total') if is_calculated else item.amount_total %}
+                        
+                        <td class="text-end font-monospace {{ 'calculated-cell' if is_calculated else '' }}">
+                            {% if hkd_val and hkd_val != 0 %}
+                            <a href="{{ url_for('reports.drill_down', report_id=report.id, item_code=item.item_code, currency='hkd') }}" 
+                               class="text-decoration-none {{ 'text-dark' if is_calculated else '' }}" 
+                               title="{% if is_calculated %}Click to see formula{% else %}Click to drill down{% endif %}">
+                                {{ "{:,.2f}".format(hkd_val) }}
+                            </a>
+                            {% else %}-{% endif %}
+                        </td>
+                        <td class="text-end font-monospace {{ 'calculated-cell' if is_calculated else '' }}">
+                            {% if usd_val and usd_val != 0 %}
+                            <a href="{{ url_for('reports.drill_down', report_id=report.id, item_code=item.item_code, currency='usd') }}" 
+                               class="text-decoration-none {{ 'text-dark' if is_calculated else '' }}" 
+                               title="{% if is_calculated %}Click to see formula{% else %}Click to drill down{% endif %}">
+                                {{ "{:,.2f}".format(usd_val) }}
+                            </a>
+                            {% else %}-{% endif %}
+                        </td>
+                        <td class="text-end font-monospace {{ 'calculated-cell' if is_calculated else '' }}">
+                            {% if other_val and other_val != 0 %}
+                            <a href="{{ url_for('reports.drill_down', report_id=report.id, item_code=item.item_code, currency='other') }}" 
+                               class="text-decoration-none {{ 'text-dark' if is_calculated else '' }}" 
+                               title="{% if is_calculated %}Click to see formula{% else %}Click to drill down{% endif %}">
+                                {{ "{:,.2f}".format(other_val) }}
+                            </a>
+                            {% else %}-{% endif %}
+                        </td>
+                        <td class="text-end font-monospace fw-bold {{ 'calculated-cell' if is_calculated else '' }}">
+                            {% if total_val and total_val != 0 %}
+                            <a href="{{ url_for('reports.drill_down', report_id=report.id, item_code=item.item_code, currency='total') }}" 
+                               class="text-decoration-none {{ 'text-dark' if is_calculated else '' }}" 
+                               title="{% if is_calculated %}Click to see formula{% else %}Click to drill down{% endif %}">
+                                {{ "{:,.2f}".format(total_val) }}
+                            </a>
+                            {% else %}-{% endif %}
+                        </td>
+                        <td class="text-center">
+                            {% if is_calculated %}
+                            <span class="badge bg-light text-muted border">Formula</span>
+                            {% elif item.is_manually_adjusted %}
+                            <span class="badge bg-warning text-dark">Adjusted</span>
+                            {% elif item.is_aggregated_from_source %}
+                            <span class="badge bg-info">Aggregated</span>
+                            {% else %}
+                            <span class="badge bg-secondary">Empty</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center">
+                            {% if total_val and total_val != 0 %}
+                            <a href="{{ url_for('reports.drill_down', report_id=report.id, item_code=item.item_code, currency='total') }}" 
+                               class="btn btn-sm btn-outline-secondary me-1" 
+                               title="{% if is_calculated %}View formula{% else %}Drill down{% endif %}">
+                                <i class="bi bi-search"></i>
+                            </a>
+                            {% endif %}
+                            {% if report.status == 'draft' and not is_calculated %}
+                            <a href="{{ url_for('reports.edit_main_item', id=report.id, item_code=item.item_code) }}" 
+                               class="btn btn-sm btn-outline-primary" title="Edit/Adjust">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Instructions -->
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card bg-light">
+            <div class="card-body">
+                <h6><i class="bi bi-info-circle"></i> How to Use This Page</h6>
+                <ol class="small text-muted mb-0">
+                    <li><strong>Import Source Data:</strong> First, import your source system data (counterparties, loans, deposits, etc.) from the Data Sources page</li>
+                    <li><strong>Run Aggregation:</strong> Click "Aggregate from Source" to automatically calculate MA(BS)1 line items</li>
+                    <li><strong>Review & Adjust:</strong> Review the aggregated values and make manual adjustments if needed by clicking the edit button</li>
+                    <li><strong>Export:</strong> Once satisfied, export to Excel for final review or submission</li>
+                    <li><strong>Grey cells:</strong> Indicate calculated totals/subtotals. Click them to see the formula and component items.</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Grey background for calculated rows */
+.calculated-row {
+    background-color: #e9ecef !important;
+}
+
+.calculated-row:hover {
+    background-color: #dee2e6 !important;
+}
+
+/* Slightly darker grey for calculated cells */
+.calculated-cell {
+    background-color: #dee2e6;
+}
+
+.calculated-row:hover .calculated-cell {
+    background-color: #ced4da;
+}
+</style>
+{% endblock %}

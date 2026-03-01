@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}Submit Report - {{ report.institution.institution_code }} - HKMA Regulatory Reporting{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb -->
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Dashboard</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('main.reports') }}">Reports</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('reports.view_report', id=report.id) }}">{{ report.report_date.strftime('%Y-%m') }}</a></li>
+        <li class="breadcrumb-item active">Submit</li>
+    </ol>
+</nav>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card border-warning">
+            <div class="card-header bg-warning text-dark">
+                <i class="bi bi-send"></i> Submit Report to HKMA
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <h6><i class="bi bi-info-circle"></i> Report Information</h6>
+                    <p class="mb-0">
+                        <strong>Institution:</strong> {{ report.institution.name }} ({{ report.institution.institution_code }})<br>
+                        <strong>Report Date:</strong> {{ report.report_date.strftime('%Y-%m-%d') }}<br>
+                        <strong>Status:</strong> <span class="badge bg-warning">DRAFT</span>
+                    </p>
+                </div>
+
+                <div class="alert alert-warning">
+                    <h6><i class="bi bi-exclamation-triangle"></i> Important Notice</h6>
+                    <p class="mb-0">
+                        Once submitted, this return will be locked and cannot be modified. 
+                        Please ensure all data is accurate and complete before submission.
+                    </p>
+                    <p class="mb-0 mt-2">
+                        Submission deadline: Not later than 14 days after the last day of each calendar month 
+                        (Parts IX and X may be submitted within 1 month).
+                    </p>
+                </div>
+
+                <form method="POST" action="">
+                    {{ form.hidden_tag() }}
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            {{ form.chief_accountant_name.label(class="form-label") }}
+                            {{ form.chief_accountant_name(class="form-control" + (" is-invalid" if form.chief_accountant_name.errors else "")) }}
+                            {% if form.chief_accountant_name.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in form.chief_accountant_name.errors %}{{ error }}{% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.chief_executive_name.label(class="form-label") }}
+                            {{ form.chief_executive_name(class="form-control" + (" is-invalid" if form.chief_executive_name.errors else "")) }}
+                            {% if form.chief_executive_name.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in form.chief_executive_name.errors %}{{ error }}{% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            {{ form.responsible_person_name.label(class="form-label") }}
+                            {{ form.responsible_person_name(class="form-control" + (" is-invalid" if form.responsible_person_name.errors else "")) }}
+                            <div class="form-text">Person who may be contacted by HKMA in case of queries</div>
+                            {% if form.responsible_person_name.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in form.responsible_person_name.errors %}{{ error }}{% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.responsible_person_telephone.label(class="form-label") }}
+                            {{ form.responsible_person_telephone(class="form-control" + (" is-invalid" if form.responsible_person_telephone.errors else "")) }}
+                            {% if form.responsible_person_telephone.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in form.responsible_person_telephone.errors %}{{ error }}{% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="form-check">
+                            {{ form.confirmation(class="form-check-input" + (" is-invalid" if form.confirmation.errors else "")) }}
+                            {{ form.confirmation.label(class="form-check-label") }}
+                        </div>
+                        {% if form.confirmation.errors %}
+                        <div class="invalid-feedback d-block">
+                            {% for error in form.confirmation.errors %}{{ error }}{% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('reports.view_report', id=report.id) }}" class="btn btn-outline-secondary">Cancel</a>
+                        {{ form.submit(class="btn btn-success") }}
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

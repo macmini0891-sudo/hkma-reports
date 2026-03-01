@@ -1,0 +1,330 @@
+{% extends "base.html" %}
+
+{% block title %}Drill Down - {{ item.item_code }} - {{ report.institution.institution_code }}{% endblock %}
+
+{% block content %}
+{% set part_name = 'Part I' %}
+{% set part_url = url_for('reports.page_parts_i_ii', id=report.id) %}
+{% if item_code.startswith('X.') %}
+    {% set part_name = 'Part X' %}
+    {% set part_url = url_for('reports.page_part_x', id=report.id) %}
+{% elif item_code.startswith('IX.') %}
+    {% set part_name = 'Part IX' %}
+    {% set part_url = url_for('reports.page_part_ix', id=report.id) %}
+{% elif item_code.startswith(('III.', 'IV.', 'V.', 'VI.')) %}
+    {% set part_name = 'Parts III-VI' %}
+    {% set part_url = url_for('reports.page_parts_iii_vi', id=report.id) %}
+{% elif item_code.startswith(('VII.', 'VIII.')) %}
+    {% set part_name = 'Parts VII-VIII' %}
+    {% set part_url = url_for('reports.page_parts_vii_viii', id=report.id) %}
+{% elif item_code[0].isdigit() and item_code.split('.')[0]|int >= 12 %}
+    {# Items 12+ are Part II (Assets) #}
+    {% set part_name = 'Part II' %}
+    {% set part_url = url_for('reports.page_parts_i_ii', id=report.id) %}
+{% endif %}
+
+<!-- Breadcrumb -->
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Dashboard</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('main.reports') }}">Reports</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('reports.view_report', id=report.id) }}">{{ report.report_date.strftime('%Y-%m') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ part_url }}">{{ part_name }}</a></li>
+        <li class="breadcrumb-item active">Drill Down: {{ item.item_code }}</li>
+    </ol>
+</nav>
+
+<!-- Header -->
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h1 class="display-6 fw-bold">
+            <i class="bi bi-search"></i> Cell Drill Down
+        </h1>
+        <h4 class="text-muted">{{ item.item_code }}: {{ item.item_name }}</h4>
+        <p class="mb-0">
+            <strong>Currency:</strong> {{ currency.upper() }} | 
+            <strong>Aggregated Value:</strong> <span class="font-monospace">{{ "{:,.2f}".format(item.amount_hkd if currency == 'hkd' else (item.amount_usd if currency == 'usd' else (item.amount_other if currency == 'other' else item.amount_total))) }}</span>
+        </p>
+    </div>
+    <div class="col-md-4 text-end">
+        <a href="{{ part_url }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Report
+        </a>
+    </div>
+</div>
+
+{% if metadata %}
+{% if metadata.is_calculated %}
+<!-- Calculated Cell Info -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card border-secondary">
+            <div class="card-header bg-secondary text-white">
+                <i class="bi bi-calculator"></i> Calculated Value - Formula Breakdown
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i> This is a <strong>calculated total/subtotal</strong>.
+                    It cannot be edited directly. To change this value, adjust the component items below.
+                </div>
+                
+                <h5>Formula</h5>
+                <div class="bg-light p-3 rounded border mb-4">
+                    <code class="fs-4">{{ item.item_code }} = {{ metadata.formula }}</code>
+                </div>
+                
+                <h5>Component Values</h5>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover">
+                        <thead class="table-secondary">
+                            <tr>
+                                <th>Item Code</th>
+                                <th>Description</th>
+                                <th class="text-end">HKD</th>
+                                <th class="text-end">USD</th>
+                                <th class="text-end">Other</th>
+                                <th class="text-end">Total</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for component_code in metadata.components %}
+                            {# Check if this is a currency component (e.g., "1.1.hkd") #}
+                            {% if ".hkd" in component_code or ".usd" in component_code or ".other" in component_code %}
+                                {% set comp_item_code = component_code.rsplit('.', 1)[0] %}
+                                {% set comp_currency = component_code.rsplit('.', 1)[1] %}
+                                {% set comp_item = report.main_items.filter_by(item_code=comp_item_code).first() %}
+                                {% if comp_item %}
+                                <tr>
+                                    <td class="font-monospace">{{ comp_item_code }}</td>
+                                    <td>{{ comp_item.item_name }} ({{ comp_currency.upper() }})</td>
+                                    <td class="text-end font-monospace">{{ "{:,.2f}".format(comp_item.amount_hkd) if comp_item.amount_hkd and comp_currency == 'hkd' else '-' }}</td>
+                                    <td class="text-end font-monospace">{{ "{:,.2f}".format(comp_item.amount_usd) if comp_item.amount_usd and comp_currency == 'usd' else '-' }}</td>
+                                    <td class="text-end font-monospace">{{ "{:,.2f}".format(comp_item.amount_other) if comp_item.amount_other and comp_currency == 'other' else '-' }}</td>
+                                    <td class="text-end font-monospace">-</td>
+                                    <td>
+                                        <span class="badge bg-info">Currency Component</span>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr class="table-warning">
+                                    <td class="font-monospace">{{ comp_item_code }}</td>
+                                    <td colspan="6"><em>Component item not found in report</em></td>
+                                </tr>
+                                {% endif %}
+                            {% else %}
+                            {% set comp_item = report.main_items.filter_by(item_code=component_code).first() %}
+                            {% if comp_item %}
+                            <tr>
+                                <td class="font-monospace">{{ component_code }}</td>
+                                <td>{{ comp_item.item_name }}</td>
+                                <td class="text-end font-monospace">{{ "{:,.2f}".format(comp_item.amount_hkd) if comp_item.amount_hkd else '-' }}</td>
+                                <td class="text-end font-monospace">{{ "{:,.2f}".format(comp_item.amount_usd) if comp_item.amount_usd else '-' }}</td>
+                                <td class="text-end font-monospace">{{ "{:,.2f}".format(comp_item.amount_other) if comp_item.amount_other else '-' }}</td>
+                                <td class="text-end font-monospace fw-bold">{{ "{:,.2f}".format(comp_item.amount_total) if comp_item.amount_total else '-' }}</td>
+                                <td>
+                                    <a href="{{ url_for('reports.edit_main_item', id=report.id, item_code=component_code) }}" 
+                                       class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-pencil"></i> Edit
+                                    </a>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr class="table-warning">
+                                <td class="font-monospace">{{ component_code }}</td>
+                                <td colspan="6"><em>Component item not found in report</em></td>
+                            </tr>
+                            {% endif %}
+                            {% endif %}
+                            {% endfor %}
+                        </tbody>
+                        <tfoot class="table-group-divider">
+                            <tr class="table-secondary fw-bold">
+                                <td colspan="2">TOTAL ({{ item.item_code }}: {{ item.item_name }})</td>
+                                <td class="text-end font-monospace">{{ "{:,.2f}".format(item.get_calculated_value('hkd')) }}</td>
+                                <td class="text-end font-monospace">{{ "{:,.2f}".format(item.get_calculated_value('usd')) }}</td>
+                                <td class="text-end font-monospace">{{ "{:,.2f}".format(item.get_calculated_value('other')) }}</td>
+                                <td class="text-end font-monospace">{{ "{:,.2f}".format(item.get_calculated_value('total')) }}</td>
+                                <td><span class="badge bg-secondary">Calculated</span></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+<!-- Aggregation Logic -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <i class="bi bi-info-circle"></i> Aggregation Logic
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Source Table</h6>
+                        <p class="lead">{{ metadata.source_table_display }}</p>
+                        
+                        <h6>Aggregation Type</h6>
+                        <p><span class="badge bg-primary">{{ metadata.aggregation_type }}</span></p>
+                        
+                        <h6>Field Being Aggregated</h6>
+                        <p><span class="badge bg-success">{{ metadata.amount_field_display }}</span> <code>{{ metadata.amount_field }}</code></p>
+                        
+                        <h6>Natural Language Description</h6>
+                        <div class="alert alert-light border">
+                            {{ metadata.natural_language }}
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>SQL Query</h6>
+                        <div class="bg-dark text-light p-3 rounded">
+                            <pre class="mb-0"><code>{{ metadata.sql }}</code></pre>
+                        </div>
+                        
+                        <h6 class="mt-3">Filter Conditions</h6>
+                        <ul class="list-group list-group-flush">
+                            {% for key, value in metadata.filters.items() %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                {{ key }}
+                                <span class="badge bg-secondary">{{ value }}</span>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Source Records (only for non-calculated cells) -->
+{% if not metadata.is_calculated %}
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-table"></i> Source Records ({{ metadata.record_count }} records)</span>
+                <span class="badge bg-light text-primary">Total HKD: {{ "{:,.2f}".format(total_hkd) }}</span>
+            </div>
+            <div class="card-body p-0">
+                {% if records %}
+                <div class="table-responsive">
+                    <table class="table table-hover table-sm mb-0">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>#</th>
+                                {% for col_key, col_label in column_info %}
+                                <th>{{ col_label }}</th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for record in records %}
+                            <tr>
+                                <td class="font-monospace">{{ loop.index }}</td>
+                                {% for col_key, col_label in column_info %}
+                                <td>
+                                    {% if '.' in col_key %}
+                                        {# Handle relationship attributes like counterparty.name #}
+                                        {% set parts = col_key.split('.') %}
+                                        {% set rel_obj = record %}
+                                        {% for part in parts %}
+                                            {% if rel_obj %}
+                                                {% set rel_obj = rel_obj[part] if part != 'counterparty_name' else rel_obj.counterparty.counterparty_name if rel_obj.counterparty else '-' %}
+                                            {% endif %}
+                                        {% endfor %}
+                                        {{ rel_obj }}
+                                    {% else %}
+                                        {% set val = record[col_key] %}
+                                        {% if col_key in ['principal_balance', 'hkd_equivalent', 'amount', 'principal_outstanding', 'principal_amount', 'balance', 'face_value', 'book_value'] %}
+                                            <span class="font-monospace">{{ "{:,.2f}".format(val) if val else '-' }}</span>
+                                        {% elif col_key in ['is_interest_bearing', 'is_callable_on_demand', 'is_open'] %}
+                                            <span class="badge bg-{{ 'success' if val else 'secondary' }}">{{ 'Yes' if val else 'No' }}</span>
+                                        {% else %}
+                                            {{ val or '-' }}
+                                        {% endif %}
+                                    {% endif %}
+                                </td>
+                                {% endfor %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot class="table-group-divider">
+                            <tr class="table-primary fw-bold">
+                                <td colspan="{{ column_info|length }}">Total HKD Equivalent</td>
+                                <td class="font-monospace">{{ "{:,.2f}".format(total_hkd) }}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-inbox fs-1 text-muted"></i>
+                    <p class="mt-3 text-muted">No source records found for this aggregation.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Audit Info -->
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card bg-light">
+            <div class="card-body">
+                <h6><i class="bi bi-shield-check"></i> Audit Information</h6>
+                <ul class="small text-muted mb-0">
+                    {% if metadata.is_calculated %}
+                    <li><strong>Type:</strong> <span class="badge bg-dark">Calculated Total/Subtotal</span></li>
+                    <li><strong>Formula:</strong> <code>{{ metadata.formula }}</code></li>
+                    {% else %}
+                    <li><strong>Source Table:</strong> {{ metadata.source_table }}</li>
+                    <li><strong>Amount Field:</strong> {{ metadata.amount_field_display }} ({{ metadata.amount_field }})</li>
+                    <li><strong>Records Count:</strong> {{ metadata.record_count }}</li>
+                    {% endif %}
+                    <li><strong>Report ID:</strong> {{ report.id }}</li>
+                    <li><strong>Item Code:</strong> {{ item_code }}</li>
+                    <li><strong>Aggregation Timestamp:</strong> {{ item.aggregation_timestamp.strftime('%Y-%m-%d %H:%M:%S') if item.aggregation_timestamp else 'N/A' }}</li>
+                    <li><strong>Is Manually Adjusted:</strong> {{ 'Yes' if item.is_manually_adjusted else 'No' }}</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% else %}
+<!-- No Metadata -->
+<div class="row">
+    <div class="col-md-12">
+        <div class="alert alert-warning">
+            <i class="bi bi-exclamation-triangle"></i>
+            <strong>No drill-down information available for this cell.</strong>
+            <p class="mb-0 mt-2">
+                This may be a calculated total field (e.g., Item 1.4 = 1.1 + 1.2 + 1.3) 
+                or the aggregation metadata has not been configured for this item code yet.
+            </p>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    pre {
+        white-space: pre-wrap;
+        word-wrap: break-word;
+    }
+    .bg-dark code {
+        color: #d4d4d4;
+    }
+</style>
+{% endblock %}

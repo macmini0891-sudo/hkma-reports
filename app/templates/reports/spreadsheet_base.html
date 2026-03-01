@@ -1,0 +1,1068 @@
+{% extends "base.html" %}
+
+{% block title %}{{ report.institution.name }} - MA(BS)1 Return - {{ report.report_date.strftime('%Y-%m-%d') }}{% endblock %}
+
+{% block content %}
+<div class="spreadsheet-container">
+    <!-- Left Sidebar - Navigation Tree -->
+    <div class="sidebar">
+        <div class="sidebar-header workspace-header" id="workspaceHeader">
+            <i class="bi bi-folder"></i> Workspace
+        </div>
+        
+        <!-- Date Folder -->
+        <div class="tree-view">
+            <div class="tree-item" onclick="toggleFolder(this)">
+                <i class="bi bi-caret-down-fill"></i>
+                <i class="bi bi-calendar-folder text-primary"></i>
+                <span>{{ report.report_date.strftime('%Y') }} Q{{ (report.report_date.month-1)//3 + 1 }} {{ report.report_date.strftime('%B %d') }}</span>
+            </div>
+            <div class="tree-children">
+                {% if work_collections %}
+                    <!-- Show all work collections -->
+                    {% for collection in work_collections %}
+                    <!-- Work Collection Folder -->
+                    <div class="tree-item {% if selected_collection_id == collection.id %}active-collection{% endif %}" onclick="toggleFolder(this)">
+                        <i class="bi bi-caret-down-fill"></i>
+                        <i class="bi bi-folder-fill text-warning"></i>
+                        <span>{{ collection.name }}</span>
+                    </div>
+                    <div class="tree-children">
+                        <!-- Page 1: Parts I-II -->
+                        <a href="{{ url_for('reports.page_parts_i_ii', id=report.id) }}?collection_id={{ collection.id }}" 
+                           class="tree-item tree-leaf {% if request.endpoint == 'reports.page_parts_i_ii' and selected_collection_id == collection.id %}active{% endif %}">
+                            <i class="bi bi-file-earmark-spreadsheet text-success"></i>
+                            <span>Page 1 - Parts I-II</span>
+                        </a>
+                        <!-- Page 2: Parts III-VI -->
+                        <a href="{{ url_for('reports.page_parts_iii_vi', id=report.id) }}?collection_id={{ collection.id }}" 
+                           class="tree-item tree-leaf {% if request.endpoint == 'reports.page_parts_iii_vi' and selected_collection_id == collection.id %}active{% endif %}">
+                            <i class="bi bi-file-earmark-spreadsheet text-success"></i>
+                            <span>Page 2 - Parts III-VI</span>
+                        </a>
+                        <!-- Page 3: Parts VII-VIII -->
+                        <a href="{{ url_for('reports.page_parts_vii_viii', id=report.id) }}?collection_id={{ collection.id }}" 
+                           class="tree-item tree-leaf {% if request.endpoint == 'reports.page_parts_vii_viii' and selected_collection_id == collection.id %}active{% endif %}">
+                            <i class="bi bi-file-earmark-spreadsheet text-success"></i>
+                            <span>Page 3 - Parts VII-VIII</span>
+                        </a>
+                        <!-- Page 4: Part IX -->
+                        <a href="{{ url_for('reports.page_part_ix', id=report.id) }}?collection_id={{ collection.id }}" 
+                           class="tree-item tree-leaf {% if request.endpoint == 'reports.page_part_ix' and selected_collection_id == collection.id %}active{% endif %}">
+                            <i class="bi bi-file-earmark-spreadsheet text-success"></i>
+                            <span>Page 4 - Part IX</span>
+                        </a>
+                        <!-- Page 5: Part X -->
+                        <a href="{{ url_for('reports.page_part_x', id=report.id) }}?collection_id={{ collection.id }}" 
+                           class="tree-item tree-leaf {% if request.endpoint == 'reports.page_part_x' and selected_collection_id == collection.id %}active{% endif %}">
+                            <i class="bi bi-file-earmark-spreadsheet text-success"></i>
+                            <span>Page 5 - Part X</span>
+                        </a>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <!-- No work collections yet - show default -->
+                    <div class="tree-item">
+                        <i class="bi bi-folder-fill text-secondary"></i>
+                        <span class="text-muted">No work collections</span>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Actions Section -->
+        <div class="sidebar-section">
+            <div class="sidebar-header">
+                <i class="bi bi-gear"></i> Actions
+            </div>
+            <div class="action-list">
+                <button class="action-btn btn-primary" onclick="runAggregation()">
+                    <i class="bi bi-lightning-charge"></i> Aggregate
+                </button>
+                <button class="action-btn" onclick="resetAggregation()">
+                    <i class="bi bi-arrow-counterclockwise"></i> Reset
+                </button>
+                <a href="{{ url_for('reports.work_collections_page', id=report.id) }}" class="action-btn">
+                    <i class="bi bi-collection"></i> Work Collections
+                </a>
+                <button class="action-btn" onclick="exportExcel()">
+                    <i class="bi bi-download"></i> Export Excel
+                </button>
+                {% if report.status == 'draft' %}
+                <button class="action-btn btn-submit" onclick="submitReport()">
+                    <i class="bi bi-check-circle"></i> Submit
+                </button>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <div class="main-content">
+        <!-- Title Bar -->
+        <div class="title-bar">
+            <div class="report-title">
+                ASSETS & LIABILITIES RETURN AS AT {{ report.report_date.strftime('%Y-%m-%d') }}
+                {% if selected_collection_id and work_collections %}
+                    {% for c in work_collections %}
+                        {% if c.id == selected_collection_id %}
+                        <span class="badge bg-info ms-2">{{ c.name }}</span>
+                        {% endif %}
+                    {% endfor %}
+                {% endif %}
+            </div>
+            <div class="report-info">
+                <span class="institution-name">{{ report.institution.name }} ({{ report.institution.institution_code }})</span>
+                <span class="report-status {% if report.status == 'draft' %}status-draft{% else %}status-submitted{% endif %}">
+                    {{ report.status.upper() }}
+                </span>
+            </div>
+            <div class="page-indicator">
+                {% block page_title %}Page{% endblock %}
+            </div>
+        </div>
+
+        <!-- Spreadsheet Grid -->
+        <div class="grid-container">
+            <table class="spreadsheet-grid" id="mabs1Grid">
+                <thead>
+                    <tr class="header-row">
+                        <th class="col-item">Item</th>
+                        <th class="col-desc">Description</th>
+                        <th class="col-amount">HK$</th>
+                        <th class="col-amount">US$</th>
+                        <th class="col-amount">Other Currencies</th>
+                        <th class="col-amount">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% block spreadsheet_content %}{% endblock %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Workspace Context Menu -->
+<div id="workspaceContextMenu" class="context-menu">
+    <div class="menu-item" onclick="runAggregation()">
+        <i class="bi bi-lightning-charge"></i> Aggregate
+    </div>
+    <div class="menu-item" onclick="exportExcel()">
+        <i class="bi bi-download"></i> Export All
+    </div>
+    <div class="menu-divider"></div>
+    <div class="menu-item" onclick="window.location.reload()">
+        <i class="bi bi-arrow-clockwise"></i> Refresh
+    </div>
+</div>
+
+<!-- Cell Context Menu -->
+<div id="cellContextMenu" class="context-menu">
+    <div class="menu-item" id="menuDrillDown">
+        <i class="bi bi-search"></i> Drill Down
+    </div>
+    <div class="menu-item" id="menuAdjust" style="display: none;">
+        <i class="bi bi-pencil"></i> Adjust Value
+    </div>
+    <div class="menu-item" id="menuViewFormula">
+        <i class="bi bi-calculator"></i> View Formula
+    </div>
+    <div class="menu-divider"></div>
+    <div class="menu-item" id="menuViewHistory">
+        <i class="bi bi-clock-history"></i> View History
+    </div>
+</div>
+
+<!-- Formula Modal -->
+<div class="modal fade" id="formulaModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Formula</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="formulaContent"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Aggregation Modal -->
+<div class="modal fade" id="aggregationModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-calculator"></i> Run Aggregation</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="aggregationForm">
+                    <div class="mb-3">
+                        <label for="collectionName" class="form-label">Work Collection Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="collectionName" required 
+                               placeholder="e.g., MA(BS)1_20240331">
+                        <div class="form-text">
+                            A unique name for this aggregation result. Default format: MA(BS)1_YYYYMMDD
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="reportType" class="form-label">Report Type</label>
+                        <select class="form-select" id="reportType">
+                            <option value="MA(BS)1" selected>MA(BS)1 - Return of Assets and Liabilities</option>
+                            <option value="MA(BS)1C" disabled>MA(BS)1C - (Coming Soon)</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="collectionDescription" class="form-label">Description (Optional)</label>
+                        <textarea class="form-control" id="collectionDescription" rows="2" 
+                                  placeholder="Notes about this aggregation..."></textarea>
+                    </div>
+                </form>
+                
+                <!-- Existing Work Collections -->
+                <div class="mt-4" id="existingCollections">
+                    <h6>Existing Work Collections</h6>
+                    <div id="collectionsList" class="list-group list-group-flush" style="max-height: 200px; overflow-y: auto;">
+                        <!-- Populated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="submitAggregation()">
+                    <i class="bi bi-play-fill"></i> Run Aggregation
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Layout */
+.spreadsheet-container {
+    display: flex;
+    height: calc(100vh - 56px);
+    overflow: hidden;
+}
+
+/* Sidebar */
+.sidebar {
+    width: 280px;
+    background: #f5f5f5;
+    border-right: 1px solid #ccc;
+    display: flex;
+    flex-direction: column;
+}
+
+.workspace-header {
+    background: #2c5aa0 !important;
+    color: white !important;
+    cursor: context-menu;
+}
+
+.active-collection {
+    background: #bbdefb !important;
+    font-weight: 600;
+    border-left: 3px solid #2c5aa0;
+}
+
+.sidebar-header {
+    padding: 10px 15px;
+    background: #e0e0e0;
+    border-bottom: 1px solid #ccc;
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.tree-view {
+    padding: 10px;
+    flex: 1;
+    overflow-y: auto;
+}
+
+.tree-item {
+    padding: 4px 8px;
+    cursor: pointer;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    text-decoration: none;
+    color: inherit;
+}
+
+.tree-item:hover {
+    background: #e3f2fd;
+}
+
+.tree-item.active {
+    background: #bbdefb;
+}
+
+.tree-leaf {
+    padding-left: 24px;
+}
+
+.tree-children {
+    margin-left: 8px;
+    border-left: 1px solid #ddd;
+}
+
+.sidebar-section {
+    border-top: 1px solid #ccc;
+}
+
+.action-list {
+    padding: 10px;
+}
+
+.action-btn {
+    display: block;
+    width: 100%;
+    padding: 8px 12px;
+    margin-bottom: 6px;
+    background: #fff;
+    border: 1px solid #ccc;
+    border-radius: 3px;
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.action-btn:hover {
+    background: #f0f0f0;
+}
+
+.btn-primary {
+    background: #2c5aa0;
+    color: white;
+    border-color: #2c5aa0;
+}
+
+.btn-primary:hover {
+    background: #1a3a6e;
+}
+
+.btn-submit {
+    background: #28a745;
+    color: white;
+    border-color: #28a745;
+}
+
+.btn-submit:hover {
+    background: #218838;
+}
+
+/* Main Content */
+.main-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* Title Bar */
+.title-bar {
+    background: #2c5aa0;
+    color: white;
+    padding: 10px 20px;
+    border-bottom: 1px solid #1a3a6e;
+}
+
+.report-title {
+    font-size: 15px;
+    font-weight: 600;
+    text-align: center;
+    margin-bottom: 2px;
+}
+
+.report-info {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+}
+
+.institution-name {
+    font-weight: 500;
+}
+
+.report-status {
+    padding: 1px 6px;
+    border-radius: 2px;
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.status-draft {
+    background: #ffc107;
+    color: #000;
+}
+
+.status-submitted {
+    background: #28a745;
+    color: #fff;
+}
+
+.page-indicator {
+    text-align: center;
+    font-size: 11px;
+    margin-top: 4px;
+    opacity: 0.9;
+}
+
+/* Grid */
+.grid-container {
+    flex: 1;
+    overflow: auto;
+    background: #fff;
+}
+
+.spreadsheet-grid {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    font-family: 'Segoe UI', Arial, sans-serif;
+}
+
+.spreadsheet-grid th {
+    background: #e0e0e0;
+    border: 1px solid #b0b0b0;
+    padding: 6px 8px;
+    font-weight: 600;
+    text-align: center;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.spreadsheet-grid td {
+    border: 1px solid #d0d0d0;
+    padding: 3px 8px;
+    height: 22px;
+}
+
+/* Column widths */
+.col-item {
+    width: 50px;
+    text-align: center;
+}
+
+.col-desc {
+    width: 380px;
+    text-align: left;
+}
+
+.col-amount {
+    width: 120px;
+    text-align: right;
+}
+
+/* Row types */
+.part-header {
+    background: #c5c5c5;
+    font-weight: 700;
+    font-size: 13px;
+}
+
+.part-header td {
+    padding: 6px 8px;
+    border: 1px solid #999;
+}
+
+.section-row {
+    background: #e8e8e8;
+    font-weight: 600;
+}
+
+.section-row td {
+    border-top: 2px solid #bbb;
+}
+
+.subsection-row {
+    background: #f5f5f5;
+}
+
+.subsection-row .cell-desc {
+    font-style: italic;
+}
+
+/* Cell styling */
+.cell-item {
+    text-align: center;
+    font-family: 'Courier New', monospace;
+}
+
+.cell-desc {
+    white-space: nowrap;
+}
+
+.cell-amount {
+    text-align: right;
+    font-family: 'Courier New', monospace;
+}
+
+.cell-amount:hover {
+    background: #e3f2fd;
+}
+
+.cell-amount.editable:hover {
+    background: #fff3cd;
+    cursor: pointer;
+}
+
+/* Total rows */
+.total-row {
+    background: #f0f0f0;
+    font-weight: 600;
+}
+
+.total-row .cell-amount {
+    background: #f0f0f0;
+}
+
+/* Grand total rows */
+.grand-total-row {
+    background: #2c5aa0 !important;
+    color: white !important;
+    font-weight: 700;
+}
+
+.grand-total-row td {
+    border-top: 2px solid #1a3a6e;
+}
+
+.grand-total-row .cell-amount {
+    background: #2c5aa0;
+    color: white;
+}
+
+/* Context Menu */
+.context-menu {
+    position: absolute;
+    display: none;
+    background: #fff;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    min-width: 180px;
+    z-index: 1000;
+}
+
+.menu-item {
+    padding: 8px 16px;
+    cursor: pointer;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.menu-item:hover {
+    background: #e3f2fd;
+}
+
+.menu-item-disabled,
+.menu-item-disabled:hover {
+    cursor: not-allowed !important;
+    background: #f5f5f5 !important;
+    color: #999 !important;
+    pointer-events: none !important;
+}
+
+.menu-divider {
+    height: 1px;
+    background: #ddd;
+    margin: 4px 0;
+}
+
+/* Input cell */
+.cell-input {
+    width: 100%;
+    border: 2px solid #2c5aa0;
+    padding: 2px 4px;
+    font-family: 'Courier New', monospace;
+    text-align: right;
+    outline: none;
+    font-size: 12px;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function getCsrfToken() {
+    return document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+}
+
+// Toggle folder expand/collapse
+function toggleFolder(element) {
+    const caret = element.querySelector('.bi-caret-down-fill, .bi-caret-right');
+    const children = element.nextElementSibling;
+    
+    if (children && children.classList.contains('tree-children')) {
+        if (children.style.display === 'none') {
+            children.style.display = 'block';
+            caret.classList.remove('bi-caret-right');
+            caret.classList.add('bi-caret-down-fill');
+        } else {
+            children.style.display = 'none';
+            caret.classList.remove('bi-caret-down-fill');
+            caret.classList.add('bi-caret-right');
+        }
+    }
+}
+
+// Workspace right-click menu
+document.getElementById('workspaceHeader').addEventListener('contextmenu', function(e) {
+    e.preventDefault();
+    const menu = document.getElementById('workspaceContextMenu');
+    menu.style.display = 'block';
+    menu.style.left = e.pageX + 'px';
+    menu.style.top = e.pageY + 'px';
+});
+
+// Hide menus on click
+document.addEventListener('click', function() {
+    document.getElementById('workspaceContextMenu').style.display = 'none';
+    document.getElementById('cellContextMenu').style.display = 'none';
+});
+
+// Inline editing disabled - use Adjust Value from context menu
+// document.querySelectorAll('.cell-amount.editable').forEach(cell => {
+//     cell.addEventListener('dblclick', function(e) {
+//         {% if report.status != 'draft' %}
+//         alert('This report has been submitted and cannot be modified.');
+//         return;
+//         {% endif %}
+//         
+//         if (this.dataset.calculated === 'true') {
+//             alert('This is a calculated total and cannot be edited directly.');
+//             return;
+//         }
+//         
+//         startEdit(this);
+//     });
+// });
+
+// Right-click context menu on cells
+document.querySelectorAll('#mabs1Grid td').forEach(cell => {
+    cell.addEventListener('contextmenu', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        showCellContextMenu(e, this);
+    });
+});
+
+let currentCell = null;
+let currentItemCode = null;
+let currentCurrency = null;
+
+function startEdit(cell) {
+    if (currentCell) cancelEdit();
+    
+    currentCell = cell;
+    const currentValue = cell.textContent.trim().replace(/,/g, '');
+    const itemCode = cell.dataset.itemCode;
+    const currency = cell.dataset.currency;
+    
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'cell-input';
+    input.value = currentValue === '-' ? '' : currentValue;
+    
+    cell.innerHTML = '';
+    cell.appendChild(input);
+    input.focus();
+    input.select();
+    
+    input.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') saveEdit(itemCode, currency, input.value, cell);
+        else if (e.key === 'Escape') cancelEdit();
+    });
+    
+    input.addEventListener('blur', function() {
+        saveEdit(itemCode, currency, input.value, cell);
+    });
+}
+
+function cancelEdit() {
+    location.reload();
+}
+
+function saveEdit(itemCode, currency, value, cell) {
+    const numValue = parseFloat(value.replace(/,/g, '')) || 0;
+    
+    let url;
+    let body = { value: numValue };
+    
+    // Check if this is a Part IX cell (starts with 'IX.')
+    if (itemCode && itemCode.startsWith('IX.')) {
+        const parts = itemCode.split('.');
+        if (parts.length >= 3) {
+            const category = parts[1];
+            const country = parts[2];
+            url = `/reports/{{ report.id }}/cell-part9/${category}/${country}`;
+        }
+    }
+    // Check if this is a Part X cell (starts with 'X.')
+    else if (itemCode && itemCode.startsWith('X.')) {
+        const parts = itemCode.split('.');
+        if (parts.length >= 3) {
+            const item = parts[1];
+            const subItem = (parts.length === 4 && ['1', '2'].includes(parts[2])) ? parts[2] : null;
+            const residency = parts[parts.length - 1];
+            url = `/reports/{{ report.id }}/cell-part10/${item}/${residency}`;
+            if (subItem) {
+                body.sub_item = subItem;
+            }
+        }
+    }
+    // Check if this is a Memorandum item (Parts III-VIII) - starts with Roman numerals
+    else if (itemCode && itemCode.match(/^(III|IV|V|VI|VII|VIII)\./)) {
+        // Memorandum items have their own endpoint
+        url = `/reports/{{ report.id }}/cell-memo/${itemCode}/${currency}`;
+    }
+    // Standard Part I-II cells
+    else {
+        url = `/reports/{{ report.id }}/cell/${itemCode}/${currency}`;
+    }
+    
+    if (!url) {
+        alert('Error: Unknown cell type for item: ' + itemCode);
+        location.reload();
+        return;
+    }
+    
+    fetch(url, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCsrfToken()
+        },
+        body: JSON.stringify(body)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) location.reload();
+        else {
+            alert('Error: ' + data.message);
+            location.reload();
+        }
+    })
+    .catch(() => location.reload());
+}
+
+function showCellContextMenu(e, cell) {
+    const menu = document.getElementById('cellContextMenu');
+    
+    // IMPORTANT: Don't show menu for label/description cells (cells without data-item-code)
+    // Only show menu for amount cells that have data-item-code
+    if (!cell.classList.contains('cell-amount') || !cell.dataset.itemCode) {
+        menu.style.display = 'none';
+        return;
+    }
+    
+    const row = cell.closest('tr');
+    const amountCell = row.querySelector('.cell-amount[data-item-code]');
+    
+    if (!amountCell) {
+        menu.style.display = 'none';
+        return;
+    }
+    
+    const itemCode = cell.dataset.itemCode;
+    // IMPORTANT: Check the CLICKED CELL's calculated status, not the first cell in the row
+    const isCalculated = cell.dataset.calculated === 'true';
+    const isEditable = cell.classList.contains('editable');
+    
+    let currency = 'total';
+    if (cell.dataset.currency) currency = cell.dataset.currency;
+    else if (cell.cellIndex === 2) currency = 'hkd';
+    else if (cell.cellIndex === 3) currency = 'usd';
+    else if (cell.cellIndex === 4) currency = 'other';
+    else if (cell.cellIndex === 5) currency = 'total';
+    
+    currentItemCode = itemCode;
+    currentCurrency = currency;
+    
+    menu.style.display = 'block';
+    menu.style.left = e.pageX + 'px';
+    menu.style.top = e.pageY + 'px';
+    
+    const drillDownItem = document.getElementById('menuDrillDown');
+    const viewFormulaItem = document.getElementById('menuViewFormula');
+    const adjustItem = document.getElementById('menuAdjust');
+    
+    // For calculated cells: show View Formula, hide Drill Down and Adjust Value
+    // For non-calculated cells: show Drill Down and Adjust Value (if editable), hide View Formula
+    if (isCalculated) {
+        drillDownItem.style.display = 'none';
+        viewFormulaItem.style.display = 'block';
+        viewFormulaItem.onclick = () => showFormula(itemCode);
+        // IMPORTANT: Never allow adjustment of calculated cells (including Total column)
+        // Completely hide Adjust Value for calculated cells
+        adjustItem.style.display = 'none';
+    } else {
+        drillDownItem.style.display = 'block';
+        drillDownItem.onclick = () => drillDown(itemCode, currency);
+        viewFormulaItem.style.display = 'none';
+        
+        {% if report.status == 'draft' %}
+        // Only show Adjust Value for editable, non-calculated cells
+        // This includes HK$, US$, and Other currency columns
+        // This excludes Total column (which is calculated)
+        if (isEditable) {
+            adjustItem.style.display = 'block';
+            adjustItem.classList.remove('menu-item-disabled');
+            adjustItem.innerHTML = '<i class="bi bi-pencil"></i> Adjust Value';
+            adjustItem.onclick = () => {
+                // Redirect to adjustment page with target currency
+                window.location.href = `/reports/{{ report.id }}/adjust/${itemCode}/${currency}`;
+                menu.style.display = 'none';
+            };
+        } else {
+            adjustItem.style.display = 'none';
+        }
+        {% else %}
+        // Hide Adjust Value when report is not in draft status
+        adjustItem.style.display = 'none';
+        {% endif %}
+    }
+    
+    // View History is always available
+    document.getElementById('menuViewHistory').onclick = () => viewHistory(itemCode);
+}
+
+function drillDown(itemCode, currency) {
+    window.open(`/reports/drill-down/{{ report.id }}/${itemCode}/${currency}`, '_blank');
+}
+
+function showFormula(itemCode) {
+    fetch(`/reports/api/cell-metadata/{{ report.id }}/${itemCode}`)
+    .then(response => response.json())
+    .then(data => {
+        let content = '';
+        if (data.error) {
+            content = '<p>No formula information available.</p>';
+        } else {
+            content = `
+                <p><strong>Item:</strong> ${itemCode}</p>
+                <p><strong>Description:</strong> ${data.description || 'N/A'}</p>
+                <hr>
+                <p><strong>Formula:</strong></p>
+                <p>${data.formula || 'Sum of component items'}</p>
+                ${data.components ? `<p><strong>Components:</strong> ${data.components.join(', ')}</p>` : ''}
+            `;
+        }
+        document.getElementById('formulaContent').innerHTML = content;
+        new bootstrap.Modal(document.getElementById('formulaModal')).show();
+    });
+}
+
+function viewHistory(itemCode) {
+    window.open(`/adjustments?report_id={{ report.id }}&item_code=${itemCode}`, '_blank');
+}
+
+function runAggregation() {
+    // Set default collection name: MA(BS)1_YYYYMMDD
+    const today = new Date();
+    const dateStr = today.getFullYear() + 
+                    String(today.getMonth() + 1).padStart(2, '0') + 
+                    String(today.getDate()).padStart(2, '0');
+    document.getElementById('collectionName').value = `MA(BS)1_${dateStr}`;
+    
+    // Load existing work collections
+    loadWorkCollections();
+    
+    // Show the modal
+    new bootstrap.Modal(document.getElementById('aggregationModal')).show();
+}
+
+function loadWorkCollections() {
+    fetch(`/reports/{{ report.id }}/work-collections`)
+    .then(response => response.json())
+    .then(data => {
+        const list = document.getElementById('collectionsList');
+        if (data.collections && data.collections.length > 0) {
+            list.innerHTML = data.collections.map(c => `
+                <div class="list-group-item d-flex justify-content-between align-items-center py-2">
+                    <div>
+                        <strong>${c.name}</strong>
+                        <small class="text-muted d-block">${c.description || 'No description'}</small>
+                        <small class="text-muted">${new Date(c.created_at).toLocaleString()}</small>
+                    </div>
+                    <button class="btn btn-sm btn-outline-primary" onclick="selectCollectionName('${c.name}')">
+                        Use as base
+                    </button>
+                </div>
+            `).join('');
+            document.getElementById('existingCollections').style.display = 'block';
+        } else {
+            list.innerHTML = '<div class="list-group-item text-muted">No existing work collections</div>';
+            document.getElementById('existingCollections').style.display = 'block';
+        }
+    })
+    .catch(error => {
+        console.error('Error loading collections:', error);
+        document.getElementById('existingCollections').style.display = 'none';
+    });
+}
+
+function selectCollectionName(name) {
+    // Increment the suffix if it ends with _N
+    const match = name.match(/_(\d+)$/);
+    if (match) {
+        const num = parseInt(match[1]) + 1;
+        document.getElementById('collectionName').value = name.replace(/_\d+$/, `_${num}`);
+    } else {
+        document.getElementById('collectionName').value = name + '_2';
+    }
+}
+
+function submitAggregation() {
+    const collectionName = document.getElementById('collectionName').value.trim();
+    const reportType = document.getElementById('reportType').value;
+    const description = document.getElementById('collectionDescription').value.trim();
+    
+    if (!collectionName) {
+        alert('Please enter a work collection name');
+        return;
+    }
+    
+    // Close the modal
+    bootstrap.Modal.getInstance(document.getElementById('aggregationModal')).hide();
+    
+    // Run the aggregation
+    fetch(`/reports/{{ report.id }}/aggregate-all`, {
+        method: 'POST',
+        headers: { 
+            'X-CSRFToken': getCsrfToken(),
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            collection_name: collectionName,
+            report_type: reportType,
+            description: description
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert(data.message);
+            location.reload();
+        } else {
+            alert('Error: ' + data.message);
+        }
+    })
+    .catch(error => alert('Error: ' + error));
+}
+
+function resetAggregation() {
+    if (confirm('Clear all aggregation results? Source data will be preserved.')) {
+        fetch(`/reports/{{ report.id }}/reset-aggregation`, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': getCsrfToken() }
+        })
+        .then(() => location.reload())
+        .catch(() => location.reload());
+    }
+}
+
+function exportExcel() {
+    window.location.href = '{{ url_for("reports.export_excel", id=report.id) }}';
+}
+
+function submitReport() {
+    if (confirm('Submit this report to HKMA?')) {
+        window.location.href = '{{ url_for("reports.submit_report", id=report.id) }}';
+    }
+}
+</script>
+{% endblock %}
+
+{% macro render_spreadsheet_row(code, name, all_items, report) %}
+{% set item = all_items.get(code) %}
+{% if item %}
+{% set is_calculated = item.is_calculated %}
+<tr>
+    <td class="cell-item">{{ code }}</td>
+    <td class="cell-desc">{{ name|safe }}</td>
+    <td class="cell-amount {{ 'editable' if not is_calculated and report.status == 'draft' else '' }}" 
+        data-item-code="{{ code }}" data-currency="hkd" data-calculated="{{ 'true' if is_calculated else 'false' }}">
+        {{ "{:,.2f}".format(item.amount_hkd) if item.amount_hkd else '-' }}
+    </td>
+    <td class="cell-amount {{ 'editable' if not is_calculated and report.status == 'draft' else '' }}"
+        data-item-code="{{ code }}" data-currency="usd" data-calculated="{{ 'true' if is_calculated else 'false' }}">
+        {{ "{:,.2f}".format(item.amount_usd) if item.amount_usd else '-' }}
+    </td>
+    <td class="cell-amount {{ 'editable' if not is_calculated and report.status == 'draft' else '' }}"
+        data-item-code="{{ code }}" data-currency="other" data-calculated="{{ 'true' if is_calculated else 'false' }}">
+        {{ "{:,.2f}".format(item.amount_other) if item.amount_other else '-' }}
+    </td>
+    <td class="cell-amount"
+        data-item-code="{{ code }}" data-currency="total" data-calculated="true">
+        {{ "{:,.2f}".format(item.amount_total) if item.amount_total else '-' }}
+    </td>
+</tr>
+{% endif %}
+{% endmacro %}
+
+{% macro render_total_row(code, name, all_items, report) %}
+{% set item = all_items.get(code) %}
+{% if item %}
+<tr class="total-row">
+    <td class="cell-item">{{ code }}</td>
+    <td class="cell-desc">{{ name|safe }}</td>
+    <td class="cell-amount" data-item-code="{{ code }}" data-currency="hkd" data-calculated="true">
+        {{ "{:,.2f}".format(item.get_calculated_value('hkd')) if item.get_calculated_value('hkd') else '-' }}
+    </td>
+    <td class="cell-amount" data-item-code="{{ code }}" data-currency="usd" data-calculated="true">
+        {{ "{:,.2f}".format(item.get_calculated_value('usd')) if item.get_calculated_value('usd') else '-' }}
+    </td>
+    <td class="cell-amount" data-item-code="{{ code }}" data-currency="other" data-calculated="true">
+        {{ "{:,.2f}".format(item.get_calculated_value('other')) if item.get_calculated_value('other') else '-' }}
+    </td>
+    <td class="cell-amount" data-item-code="{{ code }}" data-currency="total" data-calculated="true">
+        {{ "{:,.2f}".format(item.get_calculated_value('total')) if item.get_calculated_value('total') else '-' }}
+    </td>
+</tr>
+{% endif %}
+{% endmacro %}
+
+{% macro render_grand_total_row(code, name, all_items, report) %}
+{% set item = all_items.get(code) %}
+{% if item %}
+<tr class="grand-total-row">
+    <td class="cell-item">{{ code }}</td>
+    <td class="cell-desc">{{ name }}</td>
+    <td class="cell-amount" data-item-code="{{ code }}" data-currency="hkd" data-calculated="true">
+        {{ "{:,.2f}".format(item.get_calculated_value('hkd')) if item.get_calculated_value('hkd') else '-' }}
+    </td>
+    <td class="cell-amount" data-item-code="{{ code }}" data-currency="usd" data-calculated="true">
+        {{ "{:,.2f}".format(item.get_calculated_value('usd')) if item.get_calculated_value('usd') else '-' }}
+    </td>
+    <td class="cell-amount" data-item-code="{{ code }}" data-currency="other" data-calculated="true">
+        {{ "{:,.2f}".format(item.get_calculated_value('other')) if item.get_calculated_value('other') else '-' }}
+    </td>
+    <td class="cell-amount" data-item-code="{{ code }}" data-currency="total" data-calculated="true">
+        {{ "{:,.2f}".format(item.get_calculated_value('total')) if item.get_calculated_value('total') else '-' }}
+    </td>
+</tr>
+{% endif %}
+{% endmacro %}
+
+{% macro render_bank_rows(prefix, label, all_items, report) %}
+<tr class="subsection-row">
+    <td class="cell-item"></td>
+    <td class="cell-desc">&nbsp;&nbsp;&nbsp;&nbsp;{{ label }}</td>
+    <td></td><td></td><td></td><td></td>
+</tr>
+{{ render_spreadsheet_row(prefix ~ 'a', '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Payable on demand and money at call', all_items, report) }}
+{{ render_spreadsheet_row(prefix ~ 'b', '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Repayable or callable within 1 month', all_items, report) }}
+{{ render_spreadsheet_row(prefix ~ 'c', '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Between 1 and 3 months', all_items, report) }}
+{{ render_spreadsheet_row(prefix ~ 'd', '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Later than 3 months', all_items, report) }}
+{{ render_total_row(prefix ~ 'e', '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Total', all_items, report) }}
+{% endmacro %}

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}Create Report - HKMA Regulatory Reporting{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-plus-circle"></i> Create New MA(BS)1 Report
+            </div>
+            <div class="card-body">
+                <form method="POST" action="">
+                    {{ form.hidden_tag() }}
+                    
+                    <div class="mb-3">
+                        {{ form.institution_id.label(class="form-label") }}
+                        {{ form.institution_id(class="form-select" + (" is-invalid" if form.institution_id.errors else "")) }}
+                        {% if form.institution_id.errors %}
+                        <div class="invalid-feedback">
+                            {% for error in form.institution_id.errors %}{{ error }}{% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="mb-3">
+                        {{ form.report_date.label(class="form-label") }}
+                        {{ form.report_date(class="form-control" + (" is-invalid" if form.report_date.errors else ""), type="date") }}
+                        <div class="form-text">Select the end of month date for the reporting period</div>
+                        {% if form.report_date.errors %}
+                        <div class="invalid-feedback">
+                            {% for error in form.report_date.errors %}{{ error }}{% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Parts to Report</label>
+                        <div class="form-check">
+                            {{ form.parts_i_to_viii_reported(class="form-check-input") }}
+                            {{ form.parts_i_to_viii_reported.label(class="form-check-label") }}
+                        </div>
+                        <div class="form-check">
+                            {{ form.parts_ix_to_x_reported(class="form-check-input") }}
+                            {{ form.parts_ix_to_x_reported.label(class="form-check-label") }}
+                        </div>
+                        <div class="form-text">Parts IX and X may be submitted separately within 1 month</div>
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> 
+                        <strong>Note:</strong> After creating the report, you will be able to enter data for:
+                        <ul class="mb-0 mt-2">
+                            <li>Parts I-II: Main Assets and Liabilities (Items 1-25)</li>
+                            <li>Part IX: Country Breakdown (China, Japan, US, UK, Other)</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('main.reports') }}" class="btn btn-outline-secondary">Cancel</a>
+                        {{ form.submit(class="btn btn-primary") }}
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

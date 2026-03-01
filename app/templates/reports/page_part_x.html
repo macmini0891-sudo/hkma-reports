@@ -1,0 +1,233 @@
+{% extends "reports/spreadsheet_base.html" %}
+
+{% block page_title %}Part X - Residency Breakdown{% endblock %}
+
+{% block spreadsheet_content %}
+<!-- PART X: Breakdown by residency -->
+<tr class="part-header">
+    <td colspan="7">X. Breakdown of liability and asset items by residency of non-bank customers (HK$'000)</td>
+</tr>
+
+<!-- Table header -->
+<tr class="header-row">
+    <td class="col-item">Liability/<br>Asset item<br>reference</td>
+    <td class="col-desc"></td>
+    <td class="col-amount">HK$</td>
+    <td class="col-amount">US$</td>
+    <td class="col-amount">Other<br>currencies</td>
+    <td class="col-amount">Total</td>
+</tr>
+
+<!-- ==================== LIABILITY ITEMS ==================== -->
+
+<!-- 6.1 Demand deposits -->
+<tr class="data-row">
+    <td class="cell-item">6.1</td>
+    <td class="cell-desc">Demand deposits and current accounts</td>
+    <td colspan="4"></td>
+</tr>
+<tr class="data-row">
+    <td></td>
+    <td class="cell-desc">&nbsp;&nbsp;&nbsp;&nbsp;i. Hong Kong residents</td>
+    {{ render_residency_amounts('6.1', 'hk_residents') }}
+</tr>
+<tr class="data-row">
+    <td></td>
+    <td class="cell-desc">&nbsp;&nbsp;&nbsp;&nbsp;ii. non-Hong Kong residents</td>
+    {{ render_residency_amounts('6.1', 'non_hk_residents') }}
+</tr>
+
+<!-- 6.2 Savings deposits -->
+<tr class="data-row">
+    <td class="cell-item">6.2</td>
+    <td class="cell-desc">Savings deposits</td>
+    <td colspan="4"></td>
+</tr>
+<tr class="data-row">
+    <td></td>
+    <td class="cell-desc">&nbsp;&nbsp;&nbsp;&nbsp;i. Hong Kong residents</td>
+    {{ render_residency_amounts('6.2', 'hk_residents') }}
+</tr>
+<tr class="data-row">
+    <td></td>
+    <td class="cell-desc">&nbsp;&nbsp;&nbsp;&nbsp;ii. non-Hong Kong residents</td>
+    {{ render_residency_amounts('6.2', 'non_hk_residents') }}
+</tr>
+
+<!-- 6.3 Time deposits -->
+<tr class="data-row">
+    <td class="cell-item">6.3</td>
+    <td class="cell-desc">Time, call and notice deposits</td>
+    <td colspan="4"></td>
+</tr>
+<tr class="data-row">
+    <td></td>
+    <td class="cell-desc">&nbsp;&nbsp;&nbsp;&nbsp;i. Hong Kong residents</td>
+    {{ render_residency_amounts('6.3', 'hk_residents') }}
+</tr>
+<tr class="data-row">
+    <td></td>
+    <td class="cell-desc">&nbsp;&nbsp;&nbsp;&nbsp;ii. non-Hong Kong residents</td>
+    {{ render_residency_amounts('6.3', 'non_hk_residents') }}
+</tr>
+
+<!-- 7.3 Repos -->
+<tr class="data-row">
+    <td class="cell-item">7.3</td>
+    <td class="cell-desc">Amount payable under repos - non-bank customers (including the Exchange Fund)</td>
+    <td colspan="4"></td>
+</tr>
+<tr class="data-row">
+    <td></td>
+    <td class="cell-desc">&nbsp;&nbsp;&nbsp;&nbsp;i. Hong Kong residents</td>
+    {{ render_residency_amounts('7.3', 'hk_residents') }}
+</tr>
+<tr class="data-row">
+    <td></td>
+    <td class="cell-desc">&nbsp;&nbsp;&nbsp;&nbsp;ii. non-Hong Kong residents</td>
+    {{ render_residency_amounts('7.3', 'non_hk_residents') }}
+</tr>
+
+<!-- 9.1 NCDs -->
+<tr class="data-row">
+    <td class="cell-item">9.1</td>
+    <td class="cell-desc">NCDs issued and outstanding</td>
+    <td colspan="4"></td>
+</tr>
+<tr class="data-row">
+    <td></td>
+    <td class="cell-desc">&nbsp;&nbsp;&nbsp;&nbsp;i. Hong Kong residents</td>
+    {{ render_residency_amounts('9.1', 'hk_residents') }}
+</tr>
+<tr class="data-row">
+    <td></td>
+    <td class="cell-desc">&nbsp;&nbsp;&nbsp;&nbsp;ii. non-Hong Kong residents</td>
+    {{ render_residency_amounts('9.1', 'non_hk_residents') }}
+</tr>
+
+<!-- ==================== ASSET ITEMS ==================== -->
+
+<!-- 15.7 Loans -->
+<tr class="data-row">
+    <td class="cell-item">15.7</td>
+    <td class="cell-desc">Total loans and advances to customers</td>
+    <td colspan="4"></td>
+</tr>
+<tr class="data-row">
+    <td></td>
+    <td class="cell-desc">&nbsp;&nbsp;&nbsp;&nbsp;i. Hong Kong residents</td>
+    {{ render_residency_amounts('15.7', 'hk_residents') }}
+</tr>
+<tr class="data-row">
+    <td></td>
+    <td class="cell-desc">&nbsp;&nbsp;&nbsp;&nbsp;ii. non-Hong Kong residents</td>
+    {{ render_residency_amounts('15.7', 'non_hk_residents') }}
+</tr>
+
+<!-- 16.3 Reverse repos -->
+<tr class="data-row">
+    <td class="cell-item">16.3</td>
+    <td class="cell-desc">Amount receivable under reverse repos - non-bank customers (including the Exchange Fund)</td>
+    <td colspan="4"></td>
+</tr>
+<tr class="data-row">
+    <td></td>
+    <td class="cell-desc">&nbsp;&nbsp;&nbsp;&nbsp;i. Hong Kong residents</td>
+    {{ render_residency_amounts('16.3', 'hk_residents') }}
+</tr>
+<tr class="data-row">
+    <td></td>
+    <td class="cell-desc">&nbsp;&nbsp;&nbsp;&nbsp;ii. non-Hong Kong residents</td>
+    {{ render_residency_amounts('16.3', 'non_hk_residents') }}
+</tr>
+
+<!-- 19.2b Bills -->
+<tr class="data-row">
+    <td class="cell-item">19.2b</td>
+    <td class="cell-desc">Acceptance and bills of exchange held - accepted or payable by non-banks</td>
+    <td colspan="4"></td>
+</tr>
+<tr class="data-row">
+    <td></td>
+    <td class="cell-desc">&nbsp;&nbsp;&nbsp;&nbsp;1. To finance exports from Hong Kong</td>
+    <td colspan="4"></td>
+</tr>
+<tr class="data-row">
+    <td></td>
+    <td class="cell-desc">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;i. Hong Kong residents</td>
+    {{ render_residency_amounts('19.2b', 'hk_residents', '1') }}
+</tr>
+<tr class="data-row">
+    <td></td>
+    <td class="cell-desc">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ii. non-Hong Kong residents</td>
+    {{ render_residency_amounts('19.2b', 'non_hk_residents', '1') }}
+</tr>
+<tr class="data-row">
+    <td></td>
+    <td class="cell-desc">&nbsp;&nbsp;&nbsp;&nbsp;2. Others</td>
+    <td colspan="4"></td>
+</tr>
+<tr class="data-row">
+    <td></td>
+    <td class="cell-desc">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;i. Hong Kong residents</td>
+    {{ render_residency_amounts('19.2b', 'hk_residents', '2') }}
+</tr>
+<tr class="data-row">
+    <td></td>
+    <td class="cell-desc">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ii. non-Hong Kong residents</td>
+    {{ render_residency_amounts('19.2b', 'non_hk_residents', '2') }}
+</tr>
+
+<!-- 20.3 Investments -->
+<tr class="data-row">
+    <td class="cell-item">20.3</td>
+    <td class="cell-desc">Total investments</td>
+    <td colspan="4"></td>
+</tr>
+<tr class="data-row">
+    <td></td>
+    <td class="cell-desc">&nbsp;&nbsp;&nbsp;&nbsp;i. Hong Kong residents</td>
+    {{ render_residency_amounts('20.3', 'hk_residents') }}
+</tr>
+<tr class="data-row">
+    <td></td>
+    <td class="cell-desc">&nbsp;&nbsp;&nbsp;&nbsp;ii. non-Hong Kong residents</td>
+    {{ render_residency_amounts('20.3', 'non_hk_residents') }}
+</tr>
+{% endblock %}
+
+{% macro render_residency_amounts(item_code, residency, sub_item=None) %}
+{% set breakdown = report.residency_breakdowns.filter_by(item_code=item_code, residency=residency, sub_item_code=sub_item).first() %}
+{% set cell_id = 'X.' ~ item_code ~ ('.' ~ sub_item if sub_item else '') ~ '.' ~ residency %}
+{% if breakdown %}
+<td class="cell-amount {{ 'editable' if report.status == 'draft' else '' }}" 
+    data-item-code="{{ cell_id }}" 
+    data-currency="hkd" 
+    data-calculated="false">
+    {{ "{:,.2f}".format(breakdown.amount_hkd) if breakdown.amount_hkd else '-' }}
+</td>
+<td class="cell-amount {{ 'editable' if report.status == 'draft' else '' }}" 
+    data-item-code="{{ cell_id }}" 
+    data-currency="usd" 
+    data-calculated="false">
+    {{ "{:,.2f}".format(breakdown.amount_usd) if breakdown.amount_usd else '-' }}
+</td>
+<td class="cell-amount {{ 'editable' if report.status == 'draft' else '' }}" 
+    data-item-code="{{ cell_id }}" 
+    data-currency="other" 
+    data-calculated="false">
+    {{ "{:,.2f}".format(breakdown.amount_other) if breakdown.amount_other else '-' }}
+</td>
+<td class="cell-amount" 
+    data-item-code="{{ cell_id }}" 
+    data-currency="total" 
+    data-calculated="true">
+    {{ "{:,.2f}".format(breakdown.amount_total) if breakdown.amount_total else '-' }}
+</td>
+{% else %}
+<td class="cell-amount">-</td>
+<td class="cell-amount">-</td>
+<td class="cell-amount">-</td>
+<td class="cell-amount">-</td>
+{% endif %}
+{% endmacro %}

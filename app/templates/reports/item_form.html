@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} - HKMA Regulatory Reporting{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb -->
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Dashboard</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('main.reports') }}">Reports</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('reports.view_report', id=report.id) }}">{{ report.report_date.strftime('%Y-%m') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('reports.edit_part_i_ii', id=report.id, section=item.section) }}">{{ 'Part I: LIABILITIES' if item.section == 'liabilities' else 'Part II: ASSETS' }}</a></li>
+        <li class="breadcrumb-item active">Item {{ item.item_code }}</li>
+    </ol>
+</nav>
+
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-pencil-square"></i> {{ title }}
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info mb-4">
+                    <strong>Item {{ item.item_code }}:</strong> {{ item.item_name }}
+                </div>
+                
+                <form method="POST" action="" id="editForm">
+                    {{ form.hidden_tag() }}
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            {{ form.amount_hkd.label(class="form-label") }}
+                            {{ form.amount_hkd(class="form-control text-end font-monospace currency-input" + (" is-invalid" if form.amount_hkd.errors else ""), placeholder="0.00", **{'data-currency': 'hkd'}) }}
+                            {% if form.amount_hkd.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in form.amount_hkd.errors %}{{ error }}{% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.amount_usd.label(class="form-label") }}
+                            {{ form.amount_usd(class="form-control text-end font-monospace currency-input" + (" is-invalid" if form.amount_usd.errors else ""), placeholder="0.00", **{'data-currency': 'usd'}) }}
+                            {% if form.amount_usd.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in form.amount_usd.errors %}{{ error }}{% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            {{ form.amount_other.label(class="form-label") }}
+                            {{ form.amount_other(class="form-control text-end font-monospace currency-input" + (" is-invalid" if form.amount_other.errors else ""), placeholder="0.00", **{'data-currency': 'other'}) }}
+                            {% if form.amount_other.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in form.amount_other.errors %}{{ error }}{% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Total (HK$ equiv) <span class="badge bg-secondary">Auto-calculated</span></label>
+                            <div class="form-control text-end font-monospace fw-bold bg-light" id="calculatedTotal">
+                                {{ "{:,.2f}".format(item.amount_total) if item.amount_total else '0.00' }}
+                            </div>
+                            <div class="form-text">Sum of all currencies (HKD + USD + Other)</div>
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-light border">
+                        <small class="text-muted">
+                            <i class="bi bi-info-circle"></i> 
+                            <strong>Note:</strong> Enter values for each currency. The Total will be automatically calculated as the sum.
+                        </small>
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('reports.edit_part_i_ii', id=report.id, section=item.section) }}" class="btn btn-outline-secondary">Cancel</a>
+                        {{ form.submit(class="btn btn-primary") }}
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Auto-calculate total as user types
+function updateTotal() {
+    const hkd = parseFloat(document.querySelector('[data-currency="hkd"]').value) || 0;
+    const usd = parseFloat(document.querySelector('[data-currency="usd"]').value) || 0;
+    const other = parseFloat(document.querySelector('[data-currency="other"]').value) || 0;
+    const total = hkd + usd + other;
+    document.getElementById('calculatedTotal').textContent = total.toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+}
+
+document.querySelectorAll('.currency-input').forEach(input => {
+    input.addEventListener('input', updateTotal);
+});
+</script>
+{% endblock %}

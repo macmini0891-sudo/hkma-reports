@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - HKMA Regulatory Reporting{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <h1 class="display-5 fw-bold text-dark">
+            <i class="bi bi-speedometer2"></i> Dashboard
+        </h1>
+        <p class="lead text-muted">Welcome to the HKMA MA(BS)1 Regulatory Reporting System</p>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card stat-card h-100">
+            <div class="card-body d-flex align-items-center">
+                <div class="flex-shrink-0 me-3">
+                    <div class="bg-primary bg-opacity-10 p-3 rounded">
+                        <i class="bi bi-building fs-2 text-primary"></i>
+                    </div>
+                </div>
+                <div>
+                    <h6 class="text-muted mb-1">Institutions</h6>
+                    <h3 class="mb-0">{{ total_institutions }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card h-100">
+            <div class="card-body d-flex align-items-center">
+                <div class="flex-shrink-0 me-3">
+                    <div class="bg-info bg-opacity-10 p-3 rounded">
+                        <i class="bi bi-file-earmark-text fs-2 text-info"></i>
+                    </div>
+                </div>
+                <div>
+                    <h6 class="text-muted mb-1">Total Reports</h6>
+                    <h3 class="mb-0">{{ total_reports }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card h-100">
+            <div class="card-body d-flex align-items-center">
+                <div class="flex-shrink-0 me-3">
+                    <div class="bg-warning bg-opacity-10 p-3 rounded">
+                        <i class="bi bi-pencil-square fs-2 text-warning"></i>
+                    </div>
+                </div>
+                <div>
+                    <h6 class="text-muted mb-1">Draft Reports</h6>
+                    <h3 class="mb-0">{{ draft_reports }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card h-100">
+            <div class="card-body d-flex align-items-center">
+                <div class="flex-shrink-0 me-3">
+                    <div class="bg-success bg-opacity-10 p-3 rounded">
+                        <i class="bi bi-check-circle fs-2 text-success"></i>
+                    </div>
+                </div>
+                <div>
+                    <h6 class="text-muted mb-1">Submitted</h6>
+                    <h3 class="mb-0">{{ submitted_reports }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-lightning"></i> Quick Actions
+            </div>
+            <div class="card-body">
+                <a href="{{ url_for('main.create_report') }}" class="btn btn-primary me-2 mb-2">
+                    <i class="bi bi-plus-circle"></i> Create New MA(BS)1 Report
+                </a>
+                <a href="{{ url_for('main.add_institution') }}" class="btn btn-outline-primary me-2 mb-2">
+                    <i class="bi bi-plus-circle"></i> Add Institution
+                </a>
+                <a href="{{ url_for('main.reports') }}" class="btn btn-outline-secondary mb-2">
+                    <i class="bi bi-list"></i> View All Reports
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MA(BS)1 Structure Info -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card bg-light">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> MA(BS)1 Return Structure
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <h6><i class="bi bi-1-circle"></i> Parts I &amp; II</h6>
+                        <p class="small text-muted mb-1">Main Assets and Liabilities</p>
+                        <ul class="small text-muted mb-0">
+                            <li>Part I: Liabilities (Items 1-11)</li>
+                            <li>Part II: Assets (Items 12-25)</li>
+                            <li>Currency breakdown: HK$, US$, Other</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <h6><i class="bi bi-2-circle"></i> Parts III-VIII</h6>
+                        <p class="small text-muted mb-1">Memorandum Items</p>
+                        <ul class="small text-muted mb-0">
+                            <li>III: Foreign currency swaps</li>
+                            <li>IV: Changes in NCDs</li>
+                            <li>V: Value of securities</li>
+                            <li>VI-VIII: Additional items</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <h6><i class="bi bi-3-circle"></i> Parts IX &amp; X</h6>
+                        <p class="small text-muted mb-1">Breakdown Analysis</p>
+                        <ul class="small text-muted mb-0">
+                            <li>IX: By country (China, Japan, US, UK, Other)</li>
+                            <li>X: By residency (HK vs non-HK residents)</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Reports -->
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-clock-history"></i> Recent Reports</span>
+                <a href="{{ url_for('main.reports') }}" class="btn btn-sm btn-light">View All</a>
+            </div>
+            <div class="card-body">
+                {% if recent_reports %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Institution</th>
+                                <th>Report Date</th>
+                                <th>Status</th>
+                                <th>Created</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for report in recent_reports %}
+                            <tr>
+                                <td>{{ report.institution.name }}</td>
+                                <td>{{ report.report_date.strftime('%Y-%m-%d') }}</td>
+                                <td>
+                                    {% if report.status == 'draft' %}
+                                    <span class="status-draft">DRAFT</span>
+                                    {% else %}
+                                    <span class="status-submitted">SUBMITTED</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ report.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td>
+                                    <a href="{{ url_for('reports.view_report', id=report.id) }}" class="btn btn-sm btn-primary">
+                                        <i class="bi bi-eye"></i> View
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center py-4">No reports created yet. <a href="{{ url_for('main.create_report') }}">Create your first report</a>.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

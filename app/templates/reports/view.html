@@ -1,0 +1,569 @@
+{% extends "base.html" %}
+
+{% block title %}MA(BS)1 Return - {{ report.institution.institution_code }} - {{ report.report_date.strftime('%Y-%m') }} - HKMA Regulatory Reporting{% endblock %}
+
+{% block content %}
+<!-- Report Header -->
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h1 class="display-6 fw-bold">
+            <i class="bi bi-file-earmark-text"></i> MA(BS)1 Return of Assets and Liabilities
+        </h1>
+        <p class="mb-1">
+            <strong>Institution:</strong> {{ report.institution.name }} ({{ report.institution.institution_code }})
+        </p>
+        <p class="mb-1">
+            <strong>Report Date:</strong> {{ report.report_date.strftime('%Y-%m-%d') }}
+        </p>
+        <p class="mb-0">
+            <strong>Status:</strong>
+            {% if report.status == 'draft' %}
+            <span class="badge bg-warning text-dark">DRAFT</span>
+            {% else %}
+            <span class="badge bg-success">SUBMITTED</span>
+            {% endif %}
+        </p>
+    </div>
+    <div class="col-md-4 text-end">
+        <div class="btn-group-vertical">
+            <a href="{{ url_for('reports.excel_view', id=report.id) }}" class="btn btn-outline-primary mb-2">
+                <i class="bi bi-grid-3x3"></i> Excel View
+            </a>
+            <a href="{{ url_for('reports.view_summary', id=report.id) }}" class="btn btn-outline-info mb-2">
+                <i class="bi bi-bar-chart"></i> Summary
+            </a>
+            <a href="{{ url_for('reports.export_excel', id=report.id) }}" class="btn btn-outline-success mb-2">
+                <i class="bi bi-download"></i> Export Excel
+            </a>
+            {% if report.status == 'draft' %}
+            <a href="{{ url_for('reports.submit_report', id=report.id) }}" class="btn btn-success mb-2">
+                <i class="bi bi-send"></i> Submit to HKMA
+            </a>
+            {% endif %}
+            <a href="{{ url_for('reports.view_adjustments', id=report.id) }}" class="btn btn-outline-secondary">
+                <i class="bi bi-clock-history"></i> Adjustments
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Status Bar -->
+<div class="row mb-3">
+    <div class="col-md-12">
+        <div class="card bg-light">
+            <div class="card-body py-2">
+                <div class="row text-center">
+                    <div class="col-md-3">
+                        <small class="text-muted">Total Liabilities</small>
+                        <h5 class="text-primary font-monospace mb-0">{{ "{:,.2f}".format(liabilities_total) }}</h5>
+                    </div>
+                    <div class="col-md-3">
+                        <small class="text-muted">Total Assets</small>
+                        <h5 class="text-success font-monospace mb-0">{{ "{:,.2f}".format(assets_total) }}</h5>
+                    </div>
+                    <div class="col-md-3">
+                        <small class="text-muted">Balance Check</small>
+                        <h5 class="{% if liabilities_total == assets_total %}text-success{% else %}text-warning{% endif %} font-monospace mb-0">
+                            {{ "{:,.2f}".format(assets_total - liabilities_total) }}
+                        </h5>
+                    </div>
+                    <div class="col-md-3">
+                        <small class="text-muted">Data Status</small>
+                        <div class="mt-1">
+                            {% if aggregated_count > 0 %}
+                            <span class="badge bg-info">{{ aggregated_count }} aggregated</span>
+                            {% endif %}
+                            {% if adjusted_count > 0 %}
+                            <span class="badge bg-warning text-dark">{{ adjusted_count }} adjusted</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Legend -->
+<div class="row mb-3">
+    <div class="col-md-12">
+        <div class="d-flex gap-3 flex-wrap small">
+            <span class="badge bg-info">Auto-aggregated</span>
+            <span class="badge bg-warning text-dark">Manually adjusted</span>
+            <span class="badge bg-secondary">Empty</span>
+            <span class="badge bg-dark">Calculated total</span>
+        </div>
+    </div>
+</div>
+
+<!-- MA(BS)1 Form Layout -->
+<div class="card">
+    <div class="card-header bg-primary text-white" id="part-i">
+        <i class="bi bi-table"></i> MA(BS)1 Return Form
+        {% if report.status == 'draft' %}
+        <span class="badge bg-warning text-dark float-end">DRAFT - Editable</span>
+        {% else %}
+        <span class="badge bg-success float-end">SUBMITTED</span>
+        {% endif %}
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover mb-0" id="mabs1FormTable">
+                <thead class="table-dark">
+                    <tr>
+                        <th colspan="2" class="text-center" style="width: 35%">PART I: LIABILITIES</th>
+                        <th rowspan="2" class="text-center" style="width: 8%">HK$'000</th>
+                        <th rowspan="2" class="text-center" style="width: 8%">US$'000</th>
+                        <th rowspan="2" class="text-center" style="width: 8%">Other Currencies</th>
+                        <th rowspan="2" class="text-center" style="width: 8%">Total</th>
+                        <th rowspan="2" class="text-center" style="width: 5%">Action</th>
+                    </tr>
+                    <tr>
+                        <th style="width: 5%">Item</th>
+                        <th style="width: 30%">Description</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Section: Capital and Reserves -->
+                    <tr class="table-secondary">
+                        <td colspan="7" class="fw-bold">1. Capital and reserves</td>
+                    </tr>
+                    {{ render_item_row('1.1', 'Paid up capital', all_items, report) }}
+                    {{ render_item_row('1.2', 'Reserves', all_items, report) }}
+                    {{ render_item_row('1.3', 'Current profit/loss', all_items, report) }}
+                    {{ render_calculated_row('1.4', 'Total', all_items, report) }}
+                    
+                    <!-- Item 2 -->
+                    {{ render_item_row('2', 'Qualifying capital instruments', all_items, report) }}
+                    
+                    <!-- Item 3 -->
+                    {{ render_item_row('3', 'Other capital-type instruments', all_items, report) }}
+                    
+                    <!-- Item 4 -->
+                    {{ render_item_row('4', 'Notes in circulation', all_items, report) }}
+                    
+                    <!-- Section: Due to Exchange Fund -->
+                    <tr class="table-secondary">
+                        <td colspan="7" class="fw-bold">5. Due to Exchange Fund</td>
+                    </tr>
+                    {{ render_item_row('5a', 'Repayable or callable within 1 month', all_items, report, indent=True) }}
+                    {{ render_item_row('5b', 'Between 1 and 3 months', all_items, report, indent=True) }}
+                    {{ render_item_row('5c', 'Later than 3 months', all_items, report, indent=True) }}
+                    {{ render_calculated_row('5d', 'Total', all_items, report, indent=True) }}
+                    
+                    <!-- Section: Deposits from customers -->
+                    <tr class="table-secondary">
+                        <td colspan="7" class="fw-bold">6. Deposits from customers</td>
+                    </tr>
+                    {{ render_item_row('6.1a', 'Demand deposits - Interest bearing', all_items, report, indent=True) }}
+                    {{ render_item_row('6.1b', 'Demand deposits - Non-interest bearing', all_items, report, indent=True) }}
+                    {{ render_calculated_row('6.1c', 'Demand deposits - Total', all_items, report, indent=True) }}
+                    {{ render_item_row('6.2', 'Savings deposits', all_items, report, indent=True) }}
+                    {{ render_item_row('6.3a', 'Time deposits - Within 7 days', all_items, report, indent=True) }}
+                    {{ render_item_row('6.3b', 'Time deposits - 8 days to 1 month', all_items, report, indent=True) }}
+                    {{ render_item_row('6.3c', 'Time deposits - 1 to 3 months', all_items, report, indent=True) }}
+                    {{ render_item_row('6.3d', 'Time deposits - Later than 3 months', all_items, report, indent=True) }}
+                    {{ render_calculated_row('6.3e', 'Time deposits - Total', all_items, report, indent=True) }}
+                    {{ render_calculated_row('6.4', 'Total deposits from customers', all_items, report) }}
+                    
+                    <!-- Section: Amount payable under repos -->
+                    <tr class="table-secondary">
+                        <td colspan="7" class="fw-bold">7. Amount payable under repos</td>
+                    </tr>
+                    {{ render_item_row('7.1', 'Authorized institutions in Hong Kong', all_items, report, indent=True) }}
+                    {{ render_item_row('7.2', 'Banks outside Hong Kong', all_items, report, indent=True) }}
+                    {{ render_item_row('7.3', 'Non-bank customers', all_items, report, indent=True) }}
+                    {{ render_calculated_row('7.4', 'Total', all_items, report, indent=True) }}
+                    
+                    <!-- Section: Due to banks -->
+                    <tr class="table-secondary">
+                        <td colspan="7" class="fw-bold">8. Due to banks</td>
+                    </tr>
+                    {{ render_bank_rows('8.1', 'Connected AIs in HK', all_items, report) }}
+                    {{ render_bank_rows('8.2', 'Other AIs in HK', all_items, report) }}
+                    {{ render_bank_rows('8.3', 'Overseas offices', all_items, report) }}
+                    {{ render_bank_rows('8.4', 'Other banks outside HK', all_items, report) }}
+                    {{ render_calculated_row('8.5', 'Total balances due to banks', all_items, report) }}
+                    
+                    <!-- Section: Negotiable debt instruments issued -->
+                    <tr class="table-secondary">
+                        <td colspan="7" class="fw-bold">9. Negotiable debt instruments issued</td>
+                    </tr>
+                    {{ render_item_row('9.1a', 'NCDs - Due within 1 month', all_items, report, indent=True) }}
+                    {{ render_item_row('9.1b', 'NCDs - Between 1 and 3 months', all_items, report, indent=True) }}
+                    {{ render_item_row('9.1c', 'NCDs - Between 3 months and 1 year', all_items, report, indent=True) }}
+                    {{ render_item_row('9.1d', 'NCDs - Later than 1 year', all_items, report, indent=True) }}
+                    {{ render_calculated_row('9.1e', 'NCDs - Total', all_items, report, indent=True) }}
+                    {{ render_item_row('9.2a', 'Other debt instruments - Within 1 month', all_items, report, indent=True) }}
+                    {{ render_item_row('9.2b', 'Other debt instruments - 1 to 3 months', all_items, report, indent=True) }}
+                    {{ render_item_row('9.2c', 'Other debt instruments - Later than 3 months', all_items, report, indent=True) }}
+                    {{ render_calculated_row('9.2d', 'Other debt instruments - Total', all_items, report, indent=True) }}
+                    {{ render_calculated_row('9.3', 'Total negotiable debt instruments issued', all_items, report) }}
+                    
+                    <!-- Section: Other liabilities -->
+                    <tr class="table-secondary">
+                        <td colspan="7" class="fw-bold">10. Other liabilities</td>
+                    </tr>
+                    {{ render_item_row('10.1', 'Accrued interest payable', all_items, report, indent=True) }}
+                    {{ render_item_row('10.2', 'Suspense items', all_items, report, indent=True) }}
+                    {{ render_item_row('10.3', 'Others', all_items, report, indent=True) }}
+                    {{ render_calculated_row('10.4', 'Total', all_items, report, indent=True) }}
+                    
+                    <!-- Grand Total -->
+                    <tr class="table-dark">
+                        <td class="fw-bold">11</td>
+                        <td class="fw-bold">TOTAL LIABILITIES</td>
+                        <td class="text-end font-monospace fw-bold">
+                            {% set item = all_items.get('11') %}
+                            {% if item %}{{ "{:,.2f}".format(item.get_calculated_value('hkd')) }}{% else %}-{% endif %}
+                        </td>
+                        <td class="text-end font-monospace fw-bold">
+                            {% set item = all_items.get('11') %}
+                            {% if item %}{{ "{:,.2f}".format(item.get_calculated_value('usd')) }}{% else %}-{% endif %}
+                        </td>
+                        <td class="text-end font-monospace fw-bold">
+                            {% set item = all_items.get('11') %}
+                            {% if item %}{{ "{:,.2f}".format(item.get_calculated_value('other')) }}{% else %}-{% endif %}
+                        </td>
+                        <td class="text-end font-monospace fw-bold">
+                            {% set item = all_items.get('11') %}
+                            {% if item %}{{ "{:,.2f}".format(item.get_calculated_value('total')) }}{% else %}-{% endif %}
+                        </td>
+                        <td></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Assets Section Header -->
+        <div class="bg-primary text-white p-2 mt-3" id="part-ii">
+            <strong><i class="bi bi-table"></i> PART II: ASSETS</strong>
+        </div>
+        
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th style="width: 5%">Item</th>
+                        <th style="width: 35%">Description</th>
+                        <th class="text-center" style="width: 8%">HK$'000</th>
+                        <th class="text-center" style="width: 8%">US$'000</th>
+                        <th class="text-center" style="width: 8%">Other Currencies</th>
+                        <th class="text-center" style="width: 8%">Total</th>
+                        <th class="text-center" style="width: 5%">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Items 12-14 -->
+                    {{ render_item_row('12', 'Cash', all_items, report) }}
+                    {{ render_item_row('13', 'Government certificate of indebtedness for notes issued', all_items, report) }}
+                    
+                    <!-- Section: Due from Exchange Fund -->
+                    <tr class="table-secondary">
+                        <td colspan="7" class="fw-bold">14. Due from Exchange Fund</td>
+                    </tr>
+                    {{ render_item_row('14a', 'Within 1 month', all_items, report, indent=True) }}
+                    {{ render_item_row('14b', 'Between 1 and 3 months', all_items, report, indent=True) }}
+                    {{ render_item_row('14c', 'Later than 3 months', all_items, report, indent=True) }}
+                    {{ render_calculated_row('14d', 'Total', all_items, report, indent=True) }}
+                    
+                    <!-- Section: Loans and advances -->
+                    <tr class="table-secondary">
+                        <td colspan="7" class="fw-bold">15. Loans and advances to customers</td>
+                    </tr>
+                    {{ render_item_row('15.1', 'To finance imports to/exports from Hong Kong', all_items, report, indent=True) }}
+                    {{ render_item_row('15.2', 'To finance merchandising trade', all_items, report, indent=True) }}
+                    {{ render_item_row('15.3', 'Other loans for use in Hong Kong', all_items, report, indent=True) }}
+                    {{ render_item_row('15.4', 'Other loans for use outside Hong Kong', all_items, report, indent=True) }}
+                    {{ render_item_row('15.5', 'Other loans - customer in Hong Kong', all_items, report, indent=True) }}
+                    {{ render_item_row('15.6', 'Other loans - customer outside Hong Kong', all_items, report, indent=True) }}
+                    {{ render_item_row('15.7a', 'Overdrafts', all_items, report, indent=True) }}
+                    {{ render_item_row('15.7b', 'Other loans repayable on demand', all_items, report, indent=True) }}
+                    {{ render_item_row('15.7c', 'Other loans due within 1 month', all_items, report, indent=True) }}
+                    {{ render_item_row('15.7d', 'Between 1 and 3 months', all_items, report, indent=True) }}
+                    {{ render_item_row('15.7e', 'Between 3 months and 1 year', all_items, report, indent=True) }}
+                    {{ render_item_row('15.7f', 'Later than 1 year', all_items, report, indent=True) }}
+                    {{ render_calculated_row('15.7g', 'Total loans and advances to customers', all_items, report) }}
+                    
+                    <!-- Section: Amount receivable under reverse repos -->
+                    <tr class="table-secondary">
+                        <td colspan="7" class="fw-bold">16. Amount receivable under reverse repos</td>
+                    </tr>
+                    {{ render_item_row('16.1', 'Authorized institutions in Hong Kong', all_items, report, indent=True) }}
+                    {{ render_item_row('16.2', 'Banks outside Hong Kong', all_items, report, indent=True) }}
+                    {{ render_item_row('16.3', 'Non-bank customers', all_items, report, indent=True) }}
+                    {{ render_calculated_row('16.4', 'Total', all_items, report, indent=True) }}
+                    
+                    <!-- Section: Due from banks -->
+                    <tr class="table-secondary">
+                        <td colspan="7" class="fw-bold">17. Due from banks</td>
+                    </tr>
+                    {{ render_bank_rows('17.1', 'Connected AIs in HK', all_items, report) }}
+                    {{ render_bank_rows('17.2', 'Other AIs in HK', all_items, report) }}
+                    {{ render_bank_rows('17.3', 'Overseas offices', all_items, report) }}
+                    {{ render_bank_rows('17.4', 'Other banks outside HK', all_items, report) }}
+                    {{ render_calculated_row('17.5', 'Total balances due from banks', all_items, report) }}
+                    
+                    <!-- Section: NCDs held -->
+                    <tr class="table-secondary">
+                        <td colspan="7" class="fw-bold">18. NCDs held</td>
+                    </tr>
+                    {{ render_item_row('18.1', 'Issued by licensed banks in Hong Kong', all_items, report, indent=True) }}
+                    {{ render_item_row('18.2', 'Issued by restricted licence banks in HK', all_items, report, indent=True) }}
+                    {{ render_item_row('18.3', 'Issued by deposit-taking companies in HK', all_items, report, indent=True) }}
+                    {{ render_item_row('18.4a', 'AIs in HK - Within 1 month', all_items, report, indent=True) }}
+                    {{ render_item_row('18.4b', 'AIs in HK - 1 to 3 months', all_items, report, indent=True) }}
+                    {{ render_item_row('18.4c', 'AIs in HK - 3 months to 1 year', all_items, report, indent=True) }}
+                    {{ render_item_row('18.4d', 'AIs in HK - Later than 1 year', all_items, report, indent=True) }}
+                    {{ render_calculated_row('18.4e', 'AIs in HK - Total', all_items, report, indent=True) }}
+                    {{ render_item_row('18.5a', 'Banks outside HK - Within 1 month', all_items, report, indent=True) }}
+                    {{ render_item_row('18.5b', 'Banks outside HK - 1 to 3 months', all_items, report, indent=True) }}
+                    {{ render_item_row('18.5c', 'Banks outside HK - 3 months to 1 year', all_items, report, indent=True) }}
+                    {{ render_item_row('18.5d', 'Banks outside HK - Later than 1 year', all_items, report, indent=True) }}
+                    {{ render_calculated_row('18.5e', 'Banks outside HK - Total', all_items, report, indent=True) }}
+                    {{ render_calculated_row('18.6', 'Total NCDs held', all_items, report) }}
+                    
+                    <!-- Section: Other negotiable debt instruments -->
+                    <tr class="table-secondary">
+                        <td colspan="7" class="fw-bold">19. All negotiable debt instruments held, other than NCDs</td>
+                    </tr>
+                    {{ render_item_row('19.1a', 'Floating rate notes - AIs in HK', all_items, report, indent=True) }}
+                    {{ render_item_row('19.1b', 'Floating rate notes - Other non-bank in HK', all_items, report, indent=True) }}
+                    {{ render_item_row('19.1c', 'Floating rate notes - Banks outside HK', all_items, report, indent=True) }}
+                    {{ render_item_row('19.1d', 'Floating rate notes - Non-bank outside HK', all_items, report, indent=True) }}
+                    {{ render_calculated_row('19.1e', 'Floating rate notes - Total', all_items, report, indent=True) }}
+                    {{ render_item_row('19.2a1', 'Acceptance/bills by banks - Exports from HK', all_items, report, indent=True) }}
+                    {{ render_item_row('19.2a2', 'Acceptance/bills by banks - Others', all_items, report, indent=True) }}
+                    {{ render_item_row('19.2b1', 'Acceptance/bills by non-banks - Exports from HK', all_items, report, indent=True) }}
+                    {{ render_item_row('19.2b2', 'Acceptance/bills by non-banks - Others', all_items, report, indent=True) }}
+                    {{ render_calculated_row('19.2c', 'Acceptance/bills - Total', all_items, report, indent=True) }}
+                    {{ render_item_row('19.3a', 'Commercial paper - Issued in HK', all_items, report, indent=True) }}
+                    {{ render_item_row('19.3b', 'Commercial paper - Issued outside HK', all_items, report, indent=True) }}
+                    {{ render_calculated_row('19.3c', 'Commercial paper - Total', all_items, report, indent=True) }}
+                    {{ render_item_row('19.4a', 'Government bills/notes/bonds - Issued in HK', all_items, report, indent=True) }}
+                    {{ render_item_row('19.4b', 'Government bills/notes/bonds - Issued outside HK', all_items, report, indent=True) }}
+                    {{ render_calculated_row('19.4c', 'Government bills/notes/bonds - Total', all_items, report, indent=True) }}
+                    {{ render_item_row('19.5a', 'Other debt instruments - Issued in HK', all_items, report, indent=True) }}
+                    {{ render_item_row('19.5b', 'Other debt instruments - Issued outside HK', all_items, report, indent=True) }}
+                    {{ render_calculated_row('19.5c', 'Other debt instruments - Total', all_items, report, indent=True) }}
+                    {{ render_item_row('19.6a', 'By remaining maturity - Within 1 month', all_items, report, indent=True) }}
+                    {{ render_item_row('19.6b', 'By remaining maturity - 1 to 3 months', all_items, report, indent=True) }}
+                    {{ render_item_row('19.6c', 'By remaining maturity - Later than 3 months', all_items, report, indent=True) }}
+                    {{ render_calculated_row('19.6d', 'By remaining maturity - Total', all_items, report) }}
+                    
+                    <!-- Section: Investments -->
+                    <tr class="table-secondary">
+                        <td colspan="7" class="fw-bold">20. Investments</td>
+                    </tr>
+                    {{ render_item_row('20.1a', 'Shareholdings - Listed', all_items, report, indent=True) }}
+                    {{ render_item_row('20.1b', 'Shareholdings - Unlisted', all_items, report, indent=True) }}
+                    {{ render_calculated_row('20.1c', 'Shareholdings - Total', all_items, report, indent=True) }}
+                    {{ render_item_row('20.2', 'Other investments', all_items, report, indent=True) }}
+                    {{ render_calculated_row('20.3', 'Total investments', all_items, report) }}
+                    
+                    <!-- Section: Land and buildings -->
+                    <tr class="table-secondary">
+                        <td colspan="7" class="fw-bold">21. Interests in land and buildings</td>
+                    </tr>
+                    {{ render_item_row('21.1', 'Bank premises', all_items, report, indent=True) }}
+                    {{ render_item_row('21.2', 'Other interests', all_items, report, indent=True) }}
+                    {{ render_calculated_row('21.3', 'Total', all_items, report, indent=True) }}
+                    
+                    <!-- Section: Other assets -->
+                    <tr class="table-secondary">
+                        <td colspan="7" class="fw-bold">22. Other assets</td>
+                    </tr>
+                    {{ render_item_row('22.1', 'Accrued interest receivable', all_items, report, indent=True) }}
+                    {{ render_item_row('22.2', 'Fixed assets', all_items, report, indent=True) }}
+                    {{ render_item_row('22.3', 'Suspense items', all_items, report, indent=True) }}
+                    {{ render_item_row('22.4', 'Others', all_items, report, indent=True) }}
+                    {{ render_calculated_row('22.5', 'Total', all_items, report, indent=True) }}
+                    
+                    <!-- Grand Total Assets -->
+                    <tr class="table-dark">
+                        <td class="fw-bold">23</td>
+                        <td class="fw-bold">TOTAL ASSETS</td>
+                        <td class="text-end font-monospace fw-bold">
+                            {% set item = all_items.get('23') %}
+                            {% if item %}{{ "{:,.2f}".format(item.get_calculated_value('hkd')) }}{% else %}-{% endif %}
+                        </td>
+                        <td class="text-end font-monospace fw-bold">
+                            {% set item = all_items.get('23') %}
+                            {% if item %}{{ "{:,.2f}".format(item.get_calculated_value('usd')) }}{% else %}-{% endif %}
+                        </td>
+                        <td class="text-end font-monospace fw-bold">
+                            {% set item = all_items.get('23') %}
+                            {% if item %}{{ "{:,.2f}".format(item.get_calculated_value('other')) }}{% else %}-{% endif %}
+                        </td>
+                        <td class="text-end font-monospace fw-bold">
+                            {% set item = all_items.get('23') %}
+                            {% if item %}{{ "{:,.2f}".format(item.get_calculated_value('total')) }}{% else %}-{% endif %}
+                        </td>
+                        <td></td>
+                    </tr>
+                    
+                    <!-- Item 24 -->
+                    {{ render_item_row('24', 'Less: Provisions', all_items, report) }}
+                    
+                    <!-- Final Total -->
+                    <tr class="table-dark">
+                        <td class="fw-bold">25</td>
+                        <td class="fw-bold">TOTAL ASSETS LESS PROVISIONS</td>
+                        <td class="text-end font-monospace fw-bold">
+                            {% set item = all_items.get('25') %}
+                            {% if item %}{{ "{:,.2f}".format(item.get_calculated_value('hkd')) }}{% else %}-{% endif %}
+                        </td>
+                        <td class="text-end font-monospace fw-bold">
+                            {% set item = all_items.get('25') %}
+                            {% if item %}{{ "{:,.2f}".format(item.get_calculated_value('usd')) }}{% else %}-{% endif %}
+                        </td>
+                        <td class="text-end font-monospace fw-bold">
+                            {% set item = all_items.get('25') %}
+                            {% if item %}{{ "{:,.2f}".format(item.get_calculated_value('other')) }}{% else %}-{% endif %}
+                        </td>
+                        <td class="text-end font-monospace fw-bold">
+                            {% set item = all_items.get('25') %}
+                            {% if item %}{{ "{:,.2f}".format(item.get_calculated_value('total')) }}{% else %}-{% endif %}
+                        </td>
+                        <td></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Data Sources & Aggregation -->
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card border-info">
+            <div class="card-header bg-info text-white">
+                <i class="bi bi-database"></i> Data Sources & Aggregation
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <h6>Manage Source Data</h6>
+                        <p class="small text-muted">Import and manage data from your core banking systems</p>
+                        <a href="{{ url_for('source_data.data_sources', report_id=report.id) }}" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-upload"></i> Manage Data Sources
+                        </a>
+                    </div>
+                    <div class="col-md-4">
+                        <h6>Aggregation Engine</h6>
+                        <p class="small text-muted">Calculate MA(BS)1 line items from source data</p>
+                        {% if report.status == 'draft' %}
+                        <a href="{{ url_for('source_data.aggregate_report', report_id=report.id) }}" class="btn btn-warning btn-sm">
+                            <i class="bi bi-lightning"></i> Run Aggregation
+                        </a>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-4">
+                        <h6>Reset Results</h6>
+                        <p class="small text-muted">Clear aggregation results while keeping source data</p>
+                        {% if report.status == 'draft' %}
+                        <form method="POST" action="{{ url_for('reports.reset_aggregation_web', id=report.id) }}" 
+                              onsubmit="return confirm('Are you sure you want to clear all aggregation results? Source data will be preserved.');">
+                            <button type="submit" class="btn btn-outline-danger btn-sm">
+                                <i class="bi bi-trash"></i> Clear Aggregation
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if report.status == 'submitted' %}
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="alert alert-success">
+            <i class="bi bi-check-circle"></i>
+            <strong>This report has been submitted to HKMA.</strong><br>
+            Submitted by: {{ report.submitted_by }}<br>
+            Submission date: {{ report.submitted_at.strftime('%Y-%m-%d %H:%M:%S') }}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% macro render_item_row(code, name, all_items, report, indent=False) %}
+{% set item = all_items.get(code) %}
+{% if item %}
+{% set hkd_val = item.amount_hkd %}
+{% set usd_val = item.amount_usd %}
+{% set other_val = item.amount_other %}
+{% set total_val = item.amount_total %}
+{% set is_adjusted = item.is_manually_adjusted %}
+{% set is_aggregated = item.is_aggregated_from_source %}
+{% set has_data = hkd_val or usd_val or other_val or total_val %}
+<tr class="{{ 'table-warning' if is_adjusted else ('table-light' if not has_data else '') }}">
+    <td class="font-monospace">{{ code }}</td>
+    <td {% if indent %}style="padding-left: 2rem;"{% endif %}>
+        {{ name }}
+        {% if is_adjusted %}
+        <i class="bi bi-pencil-square text-warning" title="Manually adjusted"></i>
+        {% endif %}
+    </td>
+    <td class="text-end font-monospace">{{ "{:,.2f}".format(hkd_val) if hkd_val else '-' }}</td>
+    <td class="text-end font-monospace">{{ "{:,.2f}".format(usd_val) if usd_val else '-' }}</td>
+    <td class="text-end font-monospace">{{ "{:,.2f}".format(other_val) if other_val else '-' }}</td>
+    <td class="text-end font-monospace fw-bold">{{ "{:,.2f}".format(total_val) if total_val else '-' }}</td>
+    <td class="text-center">
+        {% if has_data %}
+        <a href="{{ url_for('reports.drill_down', report_id=report.id, item_code=code, currency='total') }}" 
+           class="btn btn-sm btn-outline-secondary" title="Drill down">
+            <i class="bi bi-search"></i>
+        </a>
+        {% endif %}
+        {% if report.status == 'draft' %}
+        <a href="{{ url_for('reports.edit_main_item', id=report.id, item_code=code) }}" 
+           class="btn btn-sm btn-outline-primary" title="Edit">
+            <i class="bi bi-pencil"></i>
+        </a>
+        {% endif %}
+    </td>
+</tr>
+{% endif %}
+{% endmacro %}
+
+{% macro render_calculated_row(code, name, all_items, report, indent=False) %}
+{% set item = all_items.get(code) %}
+{% if item %}
+{% set hkd_val = item.get_calculated_value('hkd') %}
+{% set usd_val = item.get_calculated_value('usd') %}
+{% set other_val = item.get_calculated_value('other') %}
+{% set total_val = item.get_calculated_value('total') %}
+<tr class="table-dark">
+    <td class="font-monospace fw-bold">{{ code }}</td>
+    <td {% if indent %}style="padding-left: 2rem;"{% endif %} class="fw-bold">
+        {{ name }}
+    </td>
+    <td class="text-end font-monospace fw-bold">{{ "{:,.2f}".format(hkd_val) if hkd_val else '-' }}</td>
+    <td class="text-end font-monospace fw-bold">{{ "{:,.2f}".format(usd_val) if usd_val else '-' }}</td>
+    <td class="text-end font-monospace fw-bold">{{ "{:,.2f}".format(other_val) if other_val else '-' }}</td>
+    <td class="text-end font-monospace fw-bold">{{ "{:,.2f}".format(total_val) if total_val else '-' }}</td>
+    <td class="text-center">
+        <a href="{{ url_for('reports.drill_down', report_id=report.id, item_code=code, currency='total') }}" 
+           class="btn btn-sm btn-outline-light" title="View formula">
+            <i class="bi bi-calculator"></i>
+        </a>
+    </td>
+</tr>
+{% endif %}
+{% endmacro %}
+
+{% macro render_bank_rows(prefix, label, all_items, report) %}
+<tr class="table-light">
+    <td colspan="7" class="fw-bold" style="padding-left: 2rem;">{{ label }}</td>
+</tr>
+{{ render_item_row(prefix ~ 'a', 'Payable on demand and money at call', all_items, report, indent=True) }}
+{{ render_item_row(prefix ~ 'b', 'Within 1 month', all_items, report, indent=True) }}
+{{ render_item_row(prefix ~ 'c', 'Between 1 and 3 months', all_items, report, indent=True) }}
+{{ render_item_row(prefix ~ 'd', 'Later than 3 months', all_items, report, indent=True) }}
+{{ render_calculated_row(prefix ~ 'e', 'Total', all_items, report, indent=True) }}
+{% endmacro %}

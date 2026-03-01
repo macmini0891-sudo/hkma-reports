@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Deposit Account - {{ report.institution.institution_code }} - HKMA Regulatory Reporting{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb -->
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Dashboard</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('main.reports') }}">Reports</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('reports.view_report', id=report.id) }}">{{ report.report_date.strftime('%Y-%m') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('source_data.data_sources', report_id=report.id) }}">Data Sources</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('source_data.deposits', report_id=report.id) }}">Deposits</a></li>
+        <li class="breadcrumb-item active">Edit {{ deposit.account_number }}</li>
+    </ol>
+</nav>
+
+<!-- Header -->
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h1 class="display-6 fw-bold">
+            <i class="bi bi-pencil-square"></i> Edit Deposit Account
+        </h1>
+    </div>
+    <div class="col-md-4 text-end">
+        <a href="{{ url_for('source_data.deposits', report_id=report.id) }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Deposits
+        </a>
+    </div>
+</div>
+
+<!-- Edit Form -->
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-cash-stack"></i> {{ deposit.account_number }}
+            </div>
+            <div class="card-body">
+                <form method="POST" action="">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Account Number</label>
+                            <input type="text" name="account_number" class="form-control" value="{{ deposit.account_number }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Account Type</label>
+                            <select name="account_type" class="form-select" required>
+                                <option value="demand" {{ 'selected' if deposit.account_type == 'demand' }}>Demand</option>
+                                <option value="savings" {{ 'selected' if deposit.account_type == 'savings' }}>Savings</option>
+                                <option value="time" {{ 'selected' if deposit.account_type == 'time' }}>Time</option>
+                                <option value="call" {{ 'selected' if deposit.account_type == 'call' }}>Call</option>
+                                <option value="notice" {{ 'selected' if deposit.account_type == 'notice' }}>Notice</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Counterparty</label>
+                            <select name="counterparty_id" class="form-select">
+                                <option value="">- Select Counterparty -</option>
+                                {% for cp in counterparties %}
+                                <option value="{{ cp.id }}" {{ 'selected' if deposit.counterparty_id == cp.id }}>
+                                    {{ cp.counterparty_code }} - {{ cp.counterparty_name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Account Status</label>
+                            <select name="account_status" class="form-select">
+                                <option value="active" {{ 'selected' if deposit.account_status == 'active' }}>Active</option>
+                                <option value="dormant" {{ 'selected' if deposit.account_status == 'dormant' }}>Dormant</option>
+                                <option value="closed" {{ 'selected' if deposit.account_status == 'closed' }}>Closed</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Currency</label>
+                            <select name="currency" class="form-select" required>
+                                <option value="HKD" {{ 'selected' if deposit.currency == 'HKD' }}>HKD</option>
+                                <option value="USD" {{ 'selected' if deposit.currency == 'USD' }}>USD</option>
+                                <option value="CNY" {{ 'selected' if deposit.currency == 'CNY' }}>CNY</option>
+                                <option value="EUR" {{ 'selected' if deposit.currency == 'EUR' }}>EUR</option>
+                                <option value="JPY" {{ 'selected' if deposit.currency == 'JPY' }}>JPY</option>
+                                <option value="GBP" {{ 'selected' if deposit.currency == 'GBP' }}>GBP</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Principal Balance</label>
+                            <input type="number" name="principal_balance" class="form-control text-end" step="0.01" 
+                                   value="{{ "%.2f"|format(deposit.principal_balance) }}" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Accrued Interest</label>
+                            <input type="number" name="accrued_interest" class="form-control text-end" step="0.01" 
+                                   value="{{ "%.2f"|format(deposit.accrued_interest) }}">
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">HKD Equivalent</label>
+                            <input type="number" name="hkd_equivalent" class="form-control text-end font-monospace fw-bold" step="0.01" 
+                                   value="{{ "%.2f"|format(deposit.hkd_equivalent) }}" required>
+                            <div class="form-text">This is the amount used for MA(BS)1 aggregation</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Exchange Rate</label>
+                            <input type="number" name="exchange_rate" class="form-control text-end" step="0.00000001" 
+                                   value="{{ "%.8f"|format(deposit.exchange_rate) }}">
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Maturity Bucket</label>
+                            <select name="maturity_bucket" class="form-select">
+                                <option value="">- Select -</option>
+                                <option value="on_demand" {{ 'selected' if deposit.maturity_bucket == 'on_demand' }}>On Demand</option>
+                                <option value="up_to_1_month" {{ 'selected' if deposit.maturity_bucket == 'up_to_1_month' }}>Up to 1 Month</option>
+                                <option value="1_to_3_months" {{ 'selected' if deposit.maturity_bucket == '1_to_3_months' }}>1 to 3 Months</option>
+                                <option value="3_to_12_months" {{ 'selected' if deposit.maturity_bucket == '3_to_12_months' }}>3 to 12 Months</option>
+                                <option value="over_1_year" {{ 'selected' if deposit.maturity_bucket == 'over_1_year' }}>Over 1 Year</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Interest Rate (%)</label>
+                            <input type="number" name="interest_rate" class="form-control text-end" step="0.0001" 
+                                   value="{{ "%.4f"|format(deposit.interest_rate) if deposit.interest_rate else '' }}">
+                        </div>
+                    </div>
+
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" name="is_interest_bearing" class="form-check-input" id="is_interest_bearing" 
+                               {{ 'checked' if deposit.is_interest_bearing }}>
+                        <label class="form-check-label" for="is_interest_bearing">Interest Bearing</label>
+                    </div>
+
+                    <div class="alert alert-warning">
+                        <i class="bi bi-exclamation-triangle"></i>
+                        <strong>After saving:</strong> You must 
+                        <a href="{{ url_for('source_data.aggregate_report', report_id=report.id) }}" class="alert-link">run aggregation</a> 
+                        for changes to appear in the MA(BS)1 report.
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('source_data.deposits', report_id=report.id) }}" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Save Changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

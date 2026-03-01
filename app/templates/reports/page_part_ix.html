@@ -1,0 +1,110 @@
+{% extends "reports/spreadsheet_base.html" %}
+
+{% block page_title %}Part IX - Country Breakdown{% endblock %}
+
+{% block spreadsheet_content %}
+<!-- PART IX: Breakdown by country -->
+<tr class="part-header">
+    <td colspan="6">IX. Breakdown of liabilities to and claims on banks and non-banks</td>
+</tr>
+
+<!-- Table header -->
+<tr class="header-row">
+    <td class="col-item"></td>
+    <td class="col-desc"></td>
+    <td class="col-amount">HK$</td>
+    <td class="col-amount">US$</td>
+    <td class="col-amount">Other<br>Currencies</td>
+    <td class="col-amount">Total<br>(HK$'000)</td>
+</tr>
+
+<!-- IX.a: Liabilities to banks outside Hong Kong -->
+<tr class="section-row">
+    <td class="cell-item">(a)</td>
+    <td class="cell-desc" colspan="5">Liabilities to banks outside Hong Kong</td>
+</tr>
+{{ render_country_row('liabilities_to_banks', 'mainland_china', '1.', 'Mainland China') }}
+{{ render_country_row('liabilities_to_banks', 'japan', '2.', 'Japan') }}
+{{ render_country_row('liabilities_to_banks', 'united_states', '3.', 'United States') }}
+{{ render_country_row('liabilities_to_banks', 'united_kingdom', '4.', 'United Kingdom') }}
+{{ render_country_row('liabilities_to_banks', 'all_other', '5.', 'All other countries/jurisdictions') }}
+
+<!-- IX.b: Liabilities to non-bank customers outside Hong Kong -->
+<tr class="section-row">
+    <td class="cell-item">(b)</td>
+    <td class="cell-desc" colspan="5">Liabilities to non-bank customers outside Hong Kong</td>
+</tr>
+{{ render_country_row('liabilities_to_non_banks', 'mainland_china', '1.', 'Mainland China') }}
+{{ render_country_row('liabilities_to_non_banks', 'japan', '2.', 'Japan') }}
+{{ render_country_row('liabilities_to_non_banks', 'united_states', '3.', 'United States') }}
+{{ render_country_row('liabilities_to_non_banks', 'united_kingdom', '4.', 'United Kingdom') }}
+{{ render_country_row('liabilities_to_non_banks', 'all_other', '5.', 'All other countries/jurisdictions') }}
+
+<!-- IX.c: Claims on banks outside Hong Kong -->
+<tr class="section-row">
+    <td class="cell-item">(c)</td>
+    <td class="cell-desc" colspan="5">Claims on banks outside Hong Kong</td>
+</tr>
+{{ render_country_row('claims_on_banks', 'mainland_china', '1.', 'Mainland China') }}
+{{ render_country_row('claims_on_banks', 'japan', '2.', 'Japan') }}
+{{ render_country_row('claims_on_banks', 'united_states', '3.', 'United States') }}
+{{ render_country_row('claims_on_banks', 'united_kingdom', '4.', 'United Kingdom') }}
+{{ render_country_row('claims_on_banks', 'all_other', '5.', 'All other countries/jurisdictions') }}
+
+<!-- IX.d: Claims on non-bank customers outside Hong Kong -->
+<tr class="section-row">
+    <td class="cell-item">(d)</td>
+    <td class="cell-desc" colspan="5">Claims on non-bank customers outside Hong Kong</td>
+</tr>
+{{ render_country_row('claims_on_non_banks', 'mainland_china', '1.', 'Mainland China') }}
+{{ render_country_row('claims_on_non_banks', 'japan', '2.', 'Japan') }}
+{{ render_country_row('claims_on_non_banks', 'united_states', '3.', 'United States') }}
+{{ render_country_row('claims_on_non_banks', 'united_kingdom', '4.', 'United Kingdom') }}
+{{ render_country_row('claims_on_non_banks', 'all_other', '5.', 'All other countries/jurisdictions') }}
+
+{% endblock %}
+
+{% macro render_country_row(category, country, item_num, country_name) %}
+{% set breakdown = report.country_breakdowns.filter_by(category=category, country=country).first() %}
+{% set cell_id = 'IX.' ~ category ~ '.' ~ country %}
+{% set hkd_value = breakdown.amount_hkd if breakdown and breakdown.amount_hkd else None %}
+{% set usd_value = breakdown.amount_usd if breakdown and breakdown.amount_usd else None %}
+{% set other_value = breakdown.amount_other if breakdown and breakdown.amount_other else None %}
+{% set total_value = breakdown.amount_total if breakdown and breakdown.amount_total else None %}
+<tr class="data-row">
+    <td class="cell-item">{{ item_num }}</td>
+    <td class="cell-desc">{{ country_name }}</td>
+    <td class="cell-amount {{ 'editable' if report.status == 'draft' else '' }}" 
+        data-item-code="{{ cell_id }}" 
+        data-currency="hkd" 
+        data-calculated="false"
+        data-category="{{ category }}"
+        data-country="{{ country }}">
+        {{ "{:,.2f}".format(hkd_value) if hkd_value else '-' }}
+    </td>
+    <td class="cell-amount {{ 'editable' if report.status == 'draft' else '' }}" 
+        data-item-code="{{ cell_id }}" 
+        data-currency="usd" 
+        data-calculated="false"
+        data-category="{{ category }}"
+        data-country="{{ country }}">
+        {{ "{:,.2f}".format(usd_value) if usd_value else '-' }}
+    </td>
+    <td class="cell-amount {{ 'editable' if report.status == 'draft' else '' }}" 
+        data-item-code="{{ cell_id }}" 
+        data-currency="other" 
+        data-calculated="false"
+        data-category="{{ category }}"
+        data-country="{{ country }}">
+        {{ "{:,.2f}".format(other_value) if other_value else '-' }}
+    </td>
+    <td class="cell-amount {{ 'editable' if report.status == 'draft' else '' }}" 
+        data-item-code="{{ cell_id }}" 
+        data-currency="total" 
+        data-calculated="true"
+        data-category="{{ category }}"
+        data-country="{{ country }}">
+        {{ "{:,.2f}".format(total_value) if total_value else '-' }}
+    </td>
+</tr>
+{% endmacro %}

@@ -1,0 +1,269 @@
+{% extends "reports/spreadsheet_base.html" %}
+
+{% block page_title %}Parts I & II - Liabilities and Assets{% endblock %}
+
+{% block spreadsheet_content %}
+<!-- PART I: LIABILITIES -->
+<tr class="part-header">
+    <td colspan="6">I. LIABILITIES</td>
+</tr>
+
+<!-- Item 1: Capital and reserves -->
+<tr class="section-row">
+    <td class="cell-item">1</td>
+    <td class="cell-desc">Capital and reserves</td>
+    <td></td><td></td><td></td><td></td>
+</tr>
+{{ render_spreadsheet_row('1.1', '1.1 Paid-up capital', all_items, report) }}
+{{ render_spreadsheet_row('1.2', '1.2 Reserves', all_items, report) }}
+{{ render_spreadsheet_row('1.3', '1.3 Current profit/losses', all_items, report) }}
+{{ render_total_row('1.4', '1.4 Total', all_items, report) }}
+
+<!-- Items 2-4 -->
+{{ render_spreadsheet_row('2', '2 Qualifying capital instruments', all_items, report) }}
+{{ render_spreadsheet_row('3', '3 Other capital-type instruments', all_items, report) }}
+{{ render_spreadsheet_row('4', '4 Notes in circulation', all_items, report) }}
+
+<!-- Item 5: Due to Exchange Fund -->
+<tr class="section-row">
+    <td class="cell-item">5</td>
+    <td class="cell-desc">Due to Exchange Fund</td>
+    <td></td><td></td><td></td><td></td>
+</tr>
+{{ render_spreadsheet_row('5a', '&nbsp;&nbsp;&nbsp;&nbsp;a. Repayable or callable within 1 month', all_items, report) }}
+{{ render_spreadsheet_row('5b', '&nbsp;&nbsp;&nbsp;&nbsp;b. Between 1 and 3 months', all_items, report) }}
+{{ render_spreadsheet_row('5c', '&nbsp;&nbsp;&nbsp;&nbsp;c. Later than 3 months', all_items, report) }}
+{{ render_total_row('5d', '&nbsp;&nbsp;&nbsp;&nbsp;d. Total', all_items, report) }}
+
+<!-- Item 6: Deposits from customers -->
+<tr class="section-row">
+    <td class="cell-item">6</td>
+    <td class="cell-desc">Deposits from customers</td>
+    <td></td><td></td><td></td><td></td>
+</tr>
+<tr class="subsection-row">
+    <td class="cell-item">6.1</td>
+    <td class="cell-desc">&nbsp;&nbsp;&nbsp;&nbsp;6.1 Demand deposits and current accounts</td>
+    <td></td><td></td><td></td><td></td>
+</tr>
+{{ render_spreadsheet_row('6.1a', '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;a. Interest bearing', all_items, report) }}
+{{ render_spreadsheet_row('6.1b', '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;b. Non-interest bearing', all_items, report) }}
+{{ render_total_row('6.1c', '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;c. Total', all_items, report) }}
+{{ render_spreadsheet_row('6.2', '&nbsp;&nbsp;&nbsp;&nbsp;6.2 Savings deposits', all_items, report) }}
+<tr class="subsection-row">
+    <td class="cell-item">6.3</td>
+    <td class="cell-desc">&nbsp;&nbsp;&nbsp;&nbsp;6.3 Time, call and notice deposits</td>
+    <td></td><td></td><td></td><td></td>
+</tr>
+{{ render_spreadsheet_row('6.3a', '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;a. Repayable or callable within 7 days', all_items, report) }}
+{{ render_spreadsheet_row('6.3b', '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;b. Between 8 days and 1 month', all_items, report) }}
+{{ render_spreadsheet_row('6.3c', '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;c. Between 1 and 3 months', all_items, report) }}
+{{ render_spreadsheet_row('6.3d', '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;d. Later than 3 months', all_items, report) }}
+{{ render_total_row('6.3e', '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;e. Total', all_items, report) }}
+{{ render_total_row('6.4', '&nbsp;&nbsp;&nbsp;&nbsp;Total deposits from customers', all_items, report) }}
+
+<!-- Item 7 -->
+<tr class="section-row">
+    <td class="cell-item">7</td>
+    <td class="cell-desc">Amount payable under repos</td>
+    <td></td><td></td><td></td><td></td>
+</tr>
+{{ render_spreadsheet_row('7.1', '&nbsp;&nbsp;&nbsp;&nbsp;Authorized institutions in Hong Kong', all_items, report) }}
+{{ render_spreadsheet_row('7.2', '&nbsp;&nbsp;&nbsp;&nbsp;Banks outside Hong Kong', all_items, report) }}
+{{ render_spreadsheet_row('7.3', '&nbsp;&nbsp;&nbsp;&nbsp;Non-bank customers', all_items, report) }}
+{{ render_total_row('7.4', '&nbsp;&nbsp;&nbsp;&nbsp;Total', all_items, report) }}
+
+<!-- Item 8 -->
+<tr class="section-row">
+    <td class="cell-item">8</td>
+    <td class="cell-desc">Due to banks</td>
+    <td></td><td></td><td></td><td></td>
+</tr>
+{{ render_bank_rows('8.1', 'Connected authorized institutions in Hong Kong', all_items, report) }}
+{{ render_bank_rows('8.2', 'Other authorized institutions in Hong Kong', all_items, report) }}
+{{ render_bank_rows('8.3', 'Overseas offices', all_items, report) }}
+{{ render_bank_rows('8.4', 'Other banks outside Hong Kong', all_items, report) }}
+{{ render_total_row('8.5', 'Total balances due to banks', all_items, report) }}
+
+<!-- Item 9 -->
+<tr class="section-row">
+    <td class="cell-item">9</td>
+    <td class="cell-desc">Negotiable debt instruments issued</td>
+    <td></td><td></td><td></td><td></td>
+</tr>
+{{ render_spreadsheet_row('9.1a', '&nbsp;&nbsp;&nbsp;&nbsp;Certificates of deposit - Within 1 month', all_items, report) }}
+{{ render_spreadsheet_row('9.1b', '&nbsp;&nbsp;&nbsp;&nbsp;Certificates of deposit - Between 1 and 3 months', all_items, report) }}
+{{ render_spreadsheet_row('9.1c', '&nbsp;&nbsp;&nbsp;&nbsp;Certificates of deposit - Between 3 months and 1 year', all_items, report) }}
+{{ render_spreadsheet_row('9.1d', '&nbsp;&nbsp;&nbsp;&nbsp;Certificates of deposit - Later than 1 year', all_items, report) }}
+{{ render_total_row('9.1e', '&nbsp;&nbsp;&nbsp;&nbsp;Total liabilities on NCDs', all_items, report) }}
+{{ render_spreadsheet_row('9.2a', '&nbsp;&nbsp;&nbsp;&nbsp;Other debt instruments - Within 1 month', all_items, report) }}
+{{ render_spreadsheet_row('9.2b', '&nbsp;&nbsp;&nbsp;&nbsp;Other debt instruments - Between 1 and 3 months', all_items, report) }}
+{{ render_spreadsheet_row('9.2c', '&nbsp;&nbsp;&nbsp;&nbsp;Other debt instruments - Later than 3 months', all_items, report) }}
+{{ render_total_row('9.2d', '&nbsp;&nbsp;&nbsp;&nbsp;Total other negotiable debt instruments', all_items, report) }}
+{{ render_total_row('9.3', 'Total negotiable debt instruments issued', all_items, report) }}
+
+<!-- Item 10 -->
+<tr class="section-row">
+    <td class="cell-item">10</td>
+    <td class="cell-desc">Other liabilities</td>
+    <td></td><td></td><td></td><td></td>
+</tr>
+{{ render_spreadsheet_row('10.1', '&nbsp;&nbsp;&nbsp;&nbsp;Accrued interest payable', all_items, report) }}
+{{ render_spreadsheet_row('10.2', '&nbsp;&nbsp;&nbsp;&nbsp;Suspense items', all_items, report) }}
+{{ render_spreadsheet_row('10.3', '&nbsp;&nbsp;&nbsp;&nbsp;Others', all_items, report) }}
+{{ render_total_row('10.4', '&nbsp;&nbsp;&nbsp;&nbsp;Total', all_items, report) }}
+
+<!-- Item 11: TOTAL LIABILITIES -->
+{{ render_grand_total_row('11', 'TOTAL LIABILITIES', all_items, report) }}
+
+<!-- PART II: ASSETS -->
+<tr class="part-header">
+    <td colspan="6">II. ASSETS</td>
+</tr>
+
+<!-- Items 12-25 -->
+{{ render_spreadsheet_row('12', '12 Cash', all_items, report) }}
+{{ render_spreadsheet_row('13', '13 Government certificate of indebtedness for notes issued', all_items, report) }}
+
+<!-- Item 14 -->
+<tr class="section-row">
+    <td class="cell-item">14</td>
+    <td class="cell-desc">Due from Exchange Fund</td>
+    <td></td><td></td><td></td><td></td>
+</tr>
+{{ render_spreadsheet_row('14a', '&nbsp;&nbsp;&nbsp;&nbsp;a. Repayable or callable within 1 month', all_items, report) }}
+{{ render_spreadsheet_row('14b', '&nbsp;&nbsp;&nbsp;&nbsp;b. Between 1 and 3 months', all_items, report) }}
+{{ render_spreadsheet_row('14c', '&nbsp;&nbsp;&nbsp;&nbsp;c. Later than 3 months', all_items, report) }}
+{{ render_total_row('14d', '&nbsp;&nbsp;&nbsp;&nbsp;d. Total', all_items, report) }}
+
+<!-- Item 15 -->
+<tr class="section-row">
+    <td class="cell-item">15</td>
+    <td class="cell-desc">Loans and advances to customers</td>
+    <td></td><td></td><td></td><td></td>
+</tr>
+{{ render_spreadsheet_row('15.1', '&nbsp;&nbsp;&nbsp;&nbsp;To finance imports to/exports from Hong Kong', all_items, report) }}
+{{ render_spreadsheet_row('15.2', '&nbsp;&nbsp;&nbsp;&nbsp;To finance merchandising trade', all_items, report) }}
+{{ render_spreadsheet_row('15.3', '&nbsp;&nbsp;&nbsp;&nbsp;Other loans for use in Hong Kong', all_items, report) }}
+{{ render_spreadsheet_row('15.4', '&nbsp;&nbsp;&nbsp;&nbsp;Other loans for use outside Hong Kong', all_items, report) }}
+{{ render_spreadsheet_row('15.5', '&nbsp;&nbsp;&nbsp;&nbsp;Unknown place of use, customer in Hong Kong', all_items, report) }}
+{{ render_spreadsheet_row('15.6', '&nbsp;&nbsp;&nbsp;&nbsp;Unknown place of use, customer outside Hong Kong', all_items, report) }}
+{{ render_spreadsheet_row('15.7a', '&nbsp;&nbsp;&nbsp;&nbsp;Overdrafts', all_items, report) }}
+{{ render_spreadsheet_row('15.7b', '&nbsp;&nbsp;&nbsp;&nbsp;Other loans repayable on demand', all_items, report) }}
+{{ render_spreadsheet_row('15.7c', '&nbsp;&nbsp;&nbsp;&nbsp;Due within 1 month', all_items, report) }}
+{{ render_spreadsheet_row('15.7d', '&nbsp;&nbsp;&nbsp;&nbsp;Between 1 and 3 months', all_items, report) }}
+{{ render_spreadsheet_row('15.7e', '&nbsp;&nbsp;&nbsp;&nbsp;Between 3 months and 1 year', all_items, report) }}
+{{ render_spreadsheet_row('15.7f', '&nbsp;&nbsp;&nbsp;&nbsp;Later than 1 year', all_items, report) }}
+{{ render_total_row('15.7g', '&nbsp;&nbsp;&nbsp;&nbsp;Total loans and advances to customers', all_items, report) }}
+
+<!-- Items 16-22 -->
+<tr class="section-row">
+    <td class="cell-item">16</td>
+    <td class="cell-desc">Amount receivable under reverse repos</td>
+    <td></td><td></td><td></td><td></td>
+</tr>
+{{ render_spreadsheet_row('16.1', '&nbsp;&nbsp;&nbsp;&nbsp;Authorized institutions in Hong Kong', all_items, report) }}
+{{ render_spreadsheet_row('16.2', '&nbsp;&nbsp;&nbsp;&nbsp;Banks outside Hong Kong', all_items, report) }}
+{{ render_spreadsheet_row('16.3', '&nbsp;&nbsp;&nbsp;&nbsp;Non-bank customers', all_items, report) }}
+{{ render_total_row('16.4', '&nbsp;&nbsp;&nbsp;&nbsp;Total', all_items, report) }}
+
+<tr class="section-row">
+    <td class="cell-item">17</td>
+    <td class="cell-desc">Due from banks</td>
+    <td></td><td></td><td></td><td></td>
+</tr>
+{{ render_bank_rows('17.1', 'Connected authorized institutions in Hong Kong', all_items, report) }}
+{{ render_bank_rows('17.2', 'Other authorized institutions in Hong Kong', all_items, report) }}
+{{ render_bank_rows('17.3', 'Overseas offices', all_items, report) }}
+{{ render_bank_rows('17.4', 'Other banks outside Hong Kong', all_items, report) }}
+{{ render_total_row('17.5', 'Total balances due from banks', all_items, report) }}
+
+<tr class="section-row">
+    <td class="cell-item">18</td>
+    <td class="cell-desc">Negotiable certificates of deposit held</td>
+    <td></td><td></td><td></td><td></td>
+</tr>
+{{ render_spreadsheet_row('18.1', '&nbsp;&nbsp;&nbsp;&nbsp;Issued by licensed banks in Hong Kong', all_items, report) }}
+{{ render_spreadsheet_row('18.2', '&nbsp;&nbsp;&nbsp;&nbsp;Issued by restricted licence banks in HK', all_items, report) }}
+{{ render_spreadsheet_row('18.3', '&nbsp;&nbsp;&nbsp;&nbsp;Issued by deposit-taking companies in HK', all_items, report) }}
+{{ render_spreadsheet_row('18.4a', '&nbsp;&nbsp;&nbsp;&nbsp;Issued by AIs in HK - Within 1 month', all_items, report) }}
+{{ render_spreadsheet_row('18.4b', '&nbsp;&nbsp;&nbsp;&nbsp;Issued by AIs in HK - Between 1 and 3 months', all_items, report) }}
+{{ render_spreadsheet_row('18.4c', '&nbsp;&nbsp;&nbsp;&nbsp;Issued by AIs in HK - Between 3 months and 1 year', all_items, report) }}
+{{ render_spreadsheet_row('18.4d', '&nbsp;&nbsp;&nbsp;&nbsp;Issued by AIs in HK - Later than 1 year', all_items, report) }}
+{{ render_total_row('18.4e', '&nbsp;&nbsp;&nbsp;&nbsp;Total', all_items, report) }}
+{{ render_spreadsheet_row('18.5a', '&nbsp;&nbsp;&nbsp;&nbsp;Issued by banks outside HK - Within 1 month', all_items, report) }}
+{{ render_spreadsheet_row('18.5b', '&nbsp;&nbsp;&nbsp;&nbsp;Issued by banks outside HK - Between 1 and 3 months', all_items, report) }}
+{{ render_spreadsheet_row('18.5c', '&nbsp;&nbsp;&nbsp;&nbsp;Issued by banks outside HK - Between 3 months and 1 year', all_items, report) }}
+{{ render_spreadsheet_row('18.5d', '&nbsp;&nbsp;&nbsp;&nbsp;Issued by banks outside HK - Later than 1 year', all_items, report) }}
+{{ render_total_row('18.5e', '&nbsp;&nbsp;&nbsp;&nbsp;Total', all_items, report) }}
+{{ render_total_row('18.6', 'Total negotiable certificates of deposit held', all_items, report) }}
+
+<!-- Item 19 -->
+<tr class="section-row">
+    <td class="cell-item">19</td>
+    <td class="cell-desc">All negotiable debt instruments held, other than NCDs</td>
+    <td></td><td></td><td></td><td></td>
+</tr>
+{{ render_spreadsheet_row('19.1a', '&nbsp;&nbsp;&nbsp;&nbsp;Floating rate notes - issued by AIs in HK', all_items, report) }}
+{{ render_spreadsheet_row('19.1b', '&nbsp;&nbsp;&nbsp;&nbsp;Floating rate notes - issued by non-bank in HK', all_items, report) }}
+{{ render_spreadsheet_row('19.1c', '&nbsp;&nbsp;&nbsp;&nbsp;Floating rate notes - issued by banks outside HK', all_items, report) }}
+{{ render_spreadsheet_row('19.1d', '&nbsp;&nbsp;&nbsp;&nbsp;Floating rate notes - issued by non-bank outside HK', all_items, report) }}
+{{ render_total_row('19.1e', '&nbsp;&nbsp;&nbsp;&nbsp;Total floating rate notes held', all_items, report) }}
+{{ render_spreadsheet_row('19.2a1', '&nbsp;&nbsp;&nbsp;&nbsp;Acceptance/bills by banks - exports from HK', all_items, report) }}
+{{ render_spreadsheet_row('19.2a2', '&nbsp;&nbsp;&nbsp;&nbsp;Acceptance/bills by banks - others', all_items, report) }}
+{{ render_spreadsheet_row('19.2b1', '&nbsp;&nbsp;&nbsp;&nbsp;Acceptance/bills by non-banks - exports from HK', all_items, report) }}
+{{ render_spreadsheet_row('19.2b2', '&nbsp;&nbsp;&nbsp;&nbsp;Acceptance/bills by non-banks - others', all_items, report) }}
+{{ render_total_row('19.2c', '&nbsp;&nbsp;&nbsp;&nbsp;Total acceptance and bills', all_items, report) }}
+{{ render_spreadsheet_row('19.3a', '&nbsp;&nbsp;&nbsp;&nbsp;Commercial paper - issued in Hong Kong', all_items, report) }}
+{{ render_spreadsheet_row('19.3b', '&nbsp;&nbsp;&nbsp;&nbsp;Commercial paper - issued outside Hong Kong', all_items, report) }}
+{{ render_total_row('19.3c', '&nbsp;&nbsp;&nbsp;&nbsp;Total commercial paper', all_items, report) }}
+{{ render_spreadsheet_row('19.4a', '&nbsp;&nbsp;&nbsp;&nbsp;Government bills/notes/bonds - issued in HK', all_items, report) }}
+{{ render_spreadsheet_row('19.4b', '&nbsp;&nbsp;&nbsp;&nbsp;Government bills/notes/bonds - issued outside HK', all_items, report) }}
+{{ render_total_row('19.4c', '&nbsp;&nbsp;&nbsp;&nbsp;Total government securities', all_items, report) }}
+{{ render_spreadsheet_row('19.5a', '&nbsp;&nbsp;&nbsp;&nbsp;Other debt instruments - issued in HK', all_items, report) }}
+{{ render_spreadsheet_row('19.5b', '&nbsp;&nbsp;&nbsp;&nbsp;Other debt instruments - issued outside HK', all_items, report) }}
+{{ render_total_row('19.5c', '&nbsp;&nbsp;&nbsp;&nbsp;Total other debt instruments', all_items, report) }}
+{{ render_spreadsheet_row('19.6a', '&nbsp;&nbsp;&nbsp;&nbsp;By remaining maturity - Within 1 month', all_items, report) }}
+{{ render_spreadsheet_row('19.6b', '&nbsp;&nbsp;&nbsp;&nbsp;By remaining maturity - Between 1 and 3 months', all_items, report) }}
+{{ render_spreadsheet_row('19.6c', '&nbsp;&nbsp;&nbsp;&nbsp;By remaining maturity - Later than 3 months', all_items, report) }}
+{{ render_total_row('19.6d', '&nbsp;&nbsp;&nbsp;&nbsp;Total by remaining maturity', all_items, report) }}
+
+<!-- Item 20 -->
+<tr class="section-row">
+    <td class="cell-item">20</td>
+    <td class="cell-desc">Investments</td>
+    <td></td><td></td><td></td><td></td>
+</tr>
+{{ render_spreadsheet_row('20.1a', '&nbsp;&nbsp;&nbsp;&nbsp;Shareholdings - Listed', all_items, report) }}
+{{ render_spreadsheet_row('20.1b', '&nbsp;&nbsp;&nbsp;&nbsp;Shareholdings - Unlisted', all_items, report) }}
+{{ render_total_row('20.1c', '&nbsp;&nbsp;&nbsp;&nbsp;Total shareholdings', all_items, report) }}
+{{ render_spreadsheet_row('20.2', '&nbsp;&nbsp;&nbsp;&nbsp;Other investments', all_items, report) }}
+{{ render_total_row('20.3', 'Total investments', all_items, report) }}
+
+<!-- Item 21 -->
+<tr class="section-row">
+    <td class="cell-item">21</td>
+    <td class="cell-desc">Interests in land and buildings</td>
+    <td></td><td></td><td></td><td></td>
+</tr>
+{{ render_spreadsheet_row('21.1', '&nbsp;&nbsp;&nbsp;&nbsp;Bank premises', all_items, report) }}
+{{ render_spreadsheet_row('21.2', '&nbsp;&nbsp;&nbsp;&nbsp;Other interests in land and buildings', all_items, report) }}
+{{ render_total_row('21.3', '&nbsp;&nbsp;&nbsp;&nbsp;Total', all_items, report) }}
+
+<!-- Item 22 -->
+<tr class="section-row">
+    <td class="cell-item">22</td>
+    <td class="cell-desc">Other assets</td>
+    <td></td><td></td><td></td><td></td>
+</tr>
+{{ render_spreadsheet_row('22.1', '&nbsp;&nbsp;&nbsp;&nbsp;Accrued interest receivable', all_items, report) }}
+{{ render_spreadsheet_row('22.2', '&nbsp;&nbsp;&nbsp;&nbsp;Fixed assets', all_items, report) }}
+{{ render_spreadsheet_row('22.3', '&nbsp;&nbsp;&nbsp;&nbsp;Suspense items', all_items, report) }}
+{{ render_spreadsheet_row('22.4', '&nbsp;&nbsp;&nbsp;&nbsp;Others', all_items, report) }}
+{{ render_total_row('22.5', '&nbsp;&nbsp;&nbsp;&nbsp;Total', all_items, report) }}
+
+<!-- Grand totals -->
+{{ render_grand_total_row('23', 'TOTAL ASSETS', all_items, report) }}
+{{ render_spreadsheet_row('24', 'Less: Provisions', all_items, report) }}
+{{ render_grand_total_row('25', 'TOTAL ASSETS LESS PROVISIONS', all_items, report) }}
+{% endblock %}

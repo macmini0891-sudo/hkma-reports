@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Counterparty - {{ report.institution.institution_code }} - HKMA Regulatory Reporting{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb -->
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Dashboard</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('main.reports') }}">Reports</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('reports.view_report', id=report.id) }}">{{ report.report_date.strftime('%Y-%m') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('source_data.data_sources', report_id=report.id) }}">Data Sources</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('source_data.counterparties', report_id=report.id) }}">Counterparties</a></li>
+        <li class="breadcrumb-item active">Edit {{ counterparty.counterparty_code }}</li>
+    </ol>
+</nav>
+
+<!-- Header -->
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h1 class="display-6 fw-bold">
+            <i class="bi bi-pencil-square"></i> Edit Counterparty
+        </h1>
+    </div>
+    <div class="col-md-4 text-end">
+        <a href="{{ url_for('source_data.counterparties', report_id=report.id) }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Counterparties
+        </a>
+    </div>
+</div>
+
+<!-- Edit Form -->
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-people"></i> {{ counterparty.counterparty_code }}
+            </div>
+            <div class="card-body">
+                <form method="POST" action="">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Counterparty Code</label>
+                            <input type="text" name="counterparty_code" class="form-control" value="{{ counterparty.counterparty_code }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Counterparty Name</label>
+                            <input type="text" name="counterparty_name" class="form-control" value="{{ counterparty.counterparty_name }}" required>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Type</label>
+                            <select name="counterparty_type" class="form-select" required>
+                                <option value="bank" {{ 'selected' if counterparty.counterparty_type == 'bank' }}>Bank</option>
+                                <option value="non_bank" {{ 'selected' if counterparty.counterparty_type == 'non_bank' }}>Non-Bank</option>
+                                <option value="individual" {{ 'selected' if counterparty.counterparty_type == 'individual' }}>Individual</option>
+                                <option value="corporate" {{ 'selected' if counterparty.counterparty_type == 'corporate' }}>Corporate</option>
+                                <option value="government" {{ 'selected' if counterparty.counterparty_type == 'government' }}>Government</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Residency Status</label>
+                            <select name="residency_status" class="form-select" required>
+                                <option value="hk_resident" {{ 'selected' if counterparty.residency_status == 'hk_resident' }}>HK Resident</option>
+                                <option value="non_hk_resident" {{ 'selected' if counterparty.residency_status == 'non_hk_resident' }}>Non-HK Resident</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Country Code</label>
+                            <select name="country_code" class="form-select" required>
+                                <option value="HK" {{ 'selected' if counterparty.country_code == 'HK' }}>HK - Hong Kong</option>
+                                <option value="CN" {{ 'selected' if counterparty.country_code == 'CN' }}>CN - Mainland China</option>
+                                <option value="US" {{ 'selected' if counterparty.country_code == 'US' }}>US - United States</option>
+                                <option value="JP" {{ 'selected' if counterparty.country_code == 'JP' }}>JP - Japan</option>
+                                <option value="UK" {{ 'selected' if counterparty.country_code == 'UK' }}>UK - United Kingdom</option>
+                                <option value="OTH" {{ 'selected' if counterparty.country_code == 'OTH' }}>OTH - Other</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Bank License Type (if applicable)</label>
+                            <select name="bank_license_type" class="form-select">
+                                <option value="">- Not Applicable -</option>
+                                <option value="licensed_bank" {{ 'selected' if counterparty.bank_license_type == 'licensed_bank' }}>Licensed Bank</option>
+                                <option value="restricted_licence" {{ 'selected' if counterparty.bank_license_type == 'restricted_licence' }}>Restricted Licence Bank</option>
+                                <option value="deposit_taking" {{ 'selected' if counterparty.bank_license_type == 'deposit_taking' }}>Deposit-Taking Company</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Address Country</label>
+                        <input type="text" name="address_country" class="form-control" value="{{ counterparty.address_country or '' }}">
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="form-check">
+                                <input type="checkbox" name="is_authorized_institution_hk" class="form-check-input" id="is_authorized_institution_hk" 
+                                       {{ 'checked' if counterparty.is_authorized_institution_hk }}>
+                                <label class="form-check-label" for="is_authorized_institution_hk">Authorized Institution in HK</label>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-check">
+                                <input type="checkbox" name="is_connected_to_reporting_ai" class="form-check-input" id="is_connected_to_reporting_ai" 
+                                       {{ 'checked' if counterparty.is_connected_to_reporting_ai }}>
+                                <label class="form-check-label" for="is_connected_to_reporting_ai">Connected to Reporting AI</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i>
+                        Changes to counterparty will affect how related accounts are aggregated in MA(BS)1.
+                        <a href="{{ url_for('source_data.aggregate_report', report_id=report.id) }}" class="alert-link">Run aggregation</a> after saving.
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('source_data.counterparties', report_id=report.id) }}" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Save Changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

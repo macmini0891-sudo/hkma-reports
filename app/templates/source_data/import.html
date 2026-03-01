@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block title %}Import Data - {{ report.institution.institution_code }} - HKMA Regulatory Reporting{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb -->
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Dashboard</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('main.reports') }}">Reports</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('reports.view_report', id=report.id) }}">{{ report.report_date.strftime('%Y-%m') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('source_data.data_sources', report_id=report.id) }}">Data Sources</a></li>
+        <li class="breadcrumb-item active">Import</li>
+    </ol>
+</nav>
+
+<!-- Header -->
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h1 class="display-6 fw-bold">
+            <i class="bi bi-upload"></i> Import Source Data
+        </h1>
+        <p class="text-muted">
+            <strong>Institution:</strong> {{ report.institution.name }} | 
+            <strong>Report Date:</strong> {{ report.report_date.strftime('%Y-%m-%d') }}
+        </p>
+    </div>
+    <div class="col-md-4 text-end">
+        <a href="{{ url_for('source_data.data_sources', report_id=report.id) }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Data Sources
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-file-earmark-arrow-up"></i> Upload Data File
+            </div>
+            <div class="card-body">
+                <form method="POST" action="" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label for="data_type" class="form-label">Data Type</label>
+                        <select class="form-select" name="data_type" id="data_type" required>
+                            <option value="">Select data type...</option>
+                            <option value="Counterparties">Counterparties</option>
+                            <option value="Deposit Accounts">Deposit Accounts</option>
+                            <option value="Loan Accounts">Loan Accounts</option>
+                            <option value="Due from Banks">Due from Banks</option>
+                            <option value="Due to Banks">Due to Banks</option>
+                            <option value="Negotiable Instruments">Negotiable Instruments</option>
+                            <option value="Repo Transactions">Repo Transactions</option>
+                            <option value="Off-Balance Sheet">Off-Balance Sheet Exposures</option>
+                            <option value="General Ledger">General Ledger Accounts</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="file" class="form-label">File (CSV or Excel)</label>
+                        <input type="file" class="form-control" name="file" id="file" accept=".csv,.xlsx,.xls" required>
+                        <div class="form-text">
+                            Upload a CSV or Excel file with the appropriate columns for the selected data type.
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="header_row" id="header_row" checked>
+                            <label class="form-check-label" for="header_row">
+                                File has header row
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-upload"></i> Import Data
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> File Format Guide
+            </div>
+            <div class="card-body">
+                <p class="small text-muted">
+                    Each data type requires specific columns. Download template files below:
+                </p>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        Counterparties
+                        <a href="#" class="btn btn-sm btn-outline-secondary">Template</a>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        Deposits
+                        <a href="#" class="btn btn-sm btn-outline-secondary">Template</a>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        Loans
+                        <a href="#" class="btn btn-sm btn-outline-secondary">Template</a>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        Due from/to Banks
+                        <a href="#" class="btn btn-sm btn-outline-secondary">Template</a>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        NCDs & Instruments
+                        <a href="#" class="btn btn-sm btn-outline-secondary">Template</a>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        Repo Transactions
+                        <a href="#" class="btn btn-sm btn-outline-secondary">Template</a>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        Off-Balance Sheet
+                        <a href="#" class="btn btn-sm btn-outline-secondary">Template</a>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        General Ledger
+                        <a href="#" class="btn btn-sm btn-outline-secondary">Template</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle"></i>
+            <strong>Import Process:</strong>
+            <ol class="mb-0 mt-2">
+                <li>Select the data type you want to import</li>
+                <li>Upload a properly formatted CSV or Excel file</li>
+                <li>The system will validate the data and show any errors</li>
+                <li>After successful import, run the aggregation to update MA(BS)1 line items</li>
+            </ol>
+        </div>
+    </div>
+</div>
+{% endblock %}

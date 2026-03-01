@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+
+{% block title %}Loan Accounts - {{ report.institution.institution_code }} - HKMA Regulatory Reporting{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb -->
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Dashboard</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('main.reports') }}">Reports</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('reports.view_report', id=report.id) }}">{{ report.report_date.strftime('%Y-%m') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('source_data.data_sources', report_id=report.id) }}">Data Sources</a></li>
+        <li class="breadcrumb-item active">Loan Accounts</li>
+    </ol>
+</nav>
+
+<!-- Header -->
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h1 class="display-6 fw-bold">
+            <i class="bi bi-bank"></i> Loan Accounts
+        </h1>
+        <p class="text-muted">
+            <strong>Institution:</strong> {{ report.institution.name }} | 
+            <strong>Report Date:</strong> {{ report.report_date.strftime('%Y-%m-%d') }}
+        </p>
+    </div>
+    <div class="col-md-4 text-end">
+        <a href="{{ url_for('source_data.data_sources', report_id=report.id) }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Data Sources
+        </a>
+    </div>
+</div>
+
+<!-- Info Alert -->
+<div class="alert alert-info">
+    <i class="bi bi-info-circle"></i>
+    <strong>How to use:</strong> Click <i class="bi bi-pencil"></i> to edit any loan record. After making changes, 
+    <a href="{{ url_for('source_data.aggregate_report', report_id=report.id) }}" class="alert-link">run aggregation</a> 
+    to update the MA(BS)1 report.
+</div>
+
+<!-- Loans Table -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-table"></i> Loan Accounts ({{ pagination.total }} records)</span>
+        {% if pagination.pages > 1 %}
+        <span class="badge bg-secondary">Page {{ pagination.page }} of {{ pagination.pages }}</span>
+        {% endif %}
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover table-sm mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Loan Reference</th>
+                        <th>Counterparty</th>
+                        <th>Facility Type</th>
+                        <th>Purpose</th>
+                        <th>Currency</th>
+                        <th class="text-end">Principal</th>
+                        <th class="text-end">HKD Equiv</th>
+                        <th>Maturity</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for loan in loans %}
+                    <tr>
+                        <td class="font-monospace">{{ loan.loan_reference }}</td>
+                        <td>
+                            {% if loan.counterparty %}
+                                {{ loan.counterparty.counterparty_name }}
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ loan.facility_type|replace('_', ' ')|title }}</td>
+                        <td>
+                            {% if loan.loan_purpose %}
+                                {{ loan.loan_purpose|replace('_', ' ')|title }}
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="font-monospace">{{ loan.currency }}</td>
+                        <td class="text-end font-monospace">{{ "{:,.2f}".format(loan.principal_outstanding) }}</td>
+                        <td class="text-end font-monospace fw-bold">{{ "{:,.2f}".format(loan.hkd_equivalent) }}</td>
+                        <td>
+                            {% if loan.maturity_bucket %}
+                                {{ loan.maturity_bucket|replace('_', ' ')|title }}
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{{ url_for('source_data.edit_loan', report_id=report.id, id=loan.id) }}" 
+                               class="btn btn-sm btn-outline-primary" title="Edit">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <form method="POST" action="{{ url_for('source_data.delete_loan', report_id=report.id, id=loan.id) }}" 
+                                  class="d-inline" onsubmit="return confirm('Delete this loan account?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="9" class="text-center py-5">
+                            <i class="bi bi-inbox fs-1 text-muted"></i>
+                            <p class="mt-3 text-muted">No loan accounts found.</p>
+                            <a href="{{ url_for('source_data.import_data', report_id=report.id) }}" class="btn btn-primary">
+                                <i class="bi bi-upload"></i> Import Data
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% if pagination.pages > 1 %}
+    <div class="card-footer">
+        <nav aria-label="Page navigation">
+            <ul class="pagination justify-content-center mb-0">
+                {% if pagination.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('source_data.loans', report_id=report.id, page=pagination.prev_num) }}">Previous</a>
+                </li>
+                {% else %}
+                <li class="page-item disabled"><span class="page-link">Previous</span></li>
+                {% endif %}
+                
+                {% for page_num in pagination.iter_pages(left_edge=2, left_current=2, right_current=3, right_edge=2) %}
+                    {% if page_num %}
+                        {% if page_num == pagination.page %}
+                        <li class="page-item active"><span class="page-link">{{ page_num }}</span></li>
+                        {% else %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('source_data.loans', report_id=report.id, page=page_num) }}">{{ page_num }}</a>
+                        </li>
+                        {% endif %}
+                    {% else %}
+                    <li class="page-item disabled"><span class="page-link">...</span></li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if pagination.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('source_data.loans', report_id=report.id, page=pagination.next_num) }}">Next</a>
+                </li>
+                {% else %}
+                <li class="page-item disabled"><span class="page-link">Next</span></li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Actions -->
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-lightning"></i> Actions
+            </div>
+            <div class="card-body">
+                <a href="{{ url_for('source_data.aggregate_report', report_id=report.id) }}" class="btn btn-warning me-2">
+                    <i class="bi bi-calculator"></i> Run Aggregation
+                </a>
+                <a href="{{ url_for('source_data.import_data', report_id=report.id) }}" class="btn btn-primary me-2">
+                    <i class="bi bi-upload"></i> Import More Data
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,998 @@
+{% extends "base.html" %}
+
+{% block title %}{{ report.institution.name }} - MA(BS)1 Return - {{ report.report_date.strftime('%Y-%m-%d') }}{% endblock %}
+
+{% block content %}
+<div class="spreadsheet-container">
+    <!-- Left Sidebar - Navigation Tree -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <i class="bi bi-folder"></i> Workspace
+        </div>
+        <div class="tree-view">
+            <div class="tree-item active">
+                <i class="bi bi-caret-down-fill"></i>
+                <i class="bi bi-folder-fill text-warning"></i>
+                <span>{{ report.report_date.strftime('%Y') }} Q{{ (report.report_date.month-1)//3 + 1 }}</span>
+            </div>
+            <div class="tree-children">
+                <div class="tree-item tree-leaf active">
+                    <i class="bi bi-file-earmark-spreadsheet text-success"></i>
+                    <span>MA(BS)1 - {{ report.report_date.strftime('%m/%d/%Y') }}</span>
+                </div>
+            </div>
+            <div class="tree-item">
+                <i class="bi bi-caret-right"></i>
+                <i class="bi bi-folder text-warning"></i>
+                <span>Source Data</span>
+            </div>
+            <div class="tree-item">
+                <i class="bi bi-caret-right"></i>
+                <i class="bi bi-folder text-warning"></i>
+                <span>Adjustments</span>
+            </div>
+        </div>
+        
+        <div class="sidebar-section">
+            <div class="sidebar-header">
+                <i class="bi bi-gear"></i> Actions
+            </div>
+            <div class="action-list">
+                <button class="action-btn" onclick="runAggregation()">
+                    <i class="bi bi-lightning-charge"></i> Aggregate
+                </button>
+                <button class="action-btn" onclick="resetAggregation()">
+                    <i class="bi bi-arrow-counterclockwise"></i> Reset
+                </button>
+                <button class="action-btn" onclick="exportExcel()">
+                    <i class="bi bi-download"></i> Export Excel
+                </button>
+                {% if report.status == 'draft' %}
+                <button class="action-btn btn-submit" onclick="submitReport()">
+                    <i class="bi bi-check-circle"></i> Submit
+                </button>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <div class="main-content">
+        <!-- Title Bar -->
+        <div class="title-bar">
+            <div class="report-title">
+                ASSETS & LIABILITIES RETURN AS AT {{ report.report_date.strftime('%Y-%m-%d') }}
+            </div>
+            <div class="report-info">
+                <span class="institution-name">{{ report.institution.name }}</span>
+                <span class="report-status {% if report.status == 'draft' %}status-draft{% else %}status-submitted{% endif %}">
+                    {{ report.status.upper() }}
+                </span>
+            </div>
+        </div>
+
+        <!-- Spreadsheet Grid -->
+        <div class="grid-container">
+            <table class="spreadsheet-grid" id="mabs1Grid">
+                <thead>
+                    <tr class="header-row">
+                        <th class="col-item">Item</th>
+                        <th class="col-desc">Description</th>
+                        <th class="col-amount">HK$</th>
+                        <th class="col-amount">US$</th>
+                        <th class="col-amount">Other Currencies</th>
+                        <th class="col-amount">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- PART I: LIABILITIES -->
+                    <tr class="part-header">
+                        <td colspan="6">I. LIABILITIES</td>
+                    </tr>
+                    
+                    <!-- Item 1: Capital and reserves -->
+                    <tr class="section-row">
+                        <td class="cell-item">1</td>
+                        <td class="cell-desc">Capital and reserves</td>
+                        <td></td><td></td><td></td><td></td>
+                    </tr>
+                    {{ render_spreadsheet_row('1.1', '1.1 Paid-up capital', all_items, report) }}
+                    {{ render_spreadsheet_row('1.2', '1.2 Reserves', all_items, report) }}
+                    {{ render_spreadsheet_row('1.3', '1.3 Current profit/losses', all_items, report) }}
+                    {{ render_total_row('1.4', '1.4 Total', all_items, report) }}
+                    
+                    <!-- Item 2 -->
+                    {{ render_spreadsheet_row('2', '2 Qualifying capital instruments', all_items, report) }}
+                    
+                    <!-- Item 3 -->
+                    {{ render_spreadsheet_row('3', '3 Other capital-type instruments', all_items, report) }}
+                    
+                    <!-- Item 4 -->
+                    {{ render_spreadsheet_row('4', '4 Notes in circulation', all_items, report) }}
+                    
+                    <!-- Item 5: Due to Exchange Fund -->
+                    <tr class="section-row">
+                        <td class="cell-item">5</td>
+                        <td class="cell-desc">Due to Exchange Fund</td>
+                        <td></td><td></td><td></td><td></td>
+                    </tr>
+                    {{ render_spreadsheet_row('5a', '&nbsp;&nbsp;&nbsp;&nbsp;a. Repayable or callable within 1 month', all_items, report) }}
+                    {{ render_spreadsheet_row('5b', '&nbsp;&nbsp;&nbsp;&nbsp;b. Between 1 and 3 months', all_items, report) }}
+                    {{ render_spreadsheet_row('5c', '&nbsp;&nbsp;&nbsp;&nbsp;c. Later than 3 months', all_items, report) }}
+                    {{ render_total_row('5d', '&nbsp;&nbsp;&nbsp;&nbsp;d. Total', all_items, report) }}
+                    
+                    <!-- Item 6: Deposits from customers -->
+                    <tr class="section-row">
+                        <td class="cell-item">6</td>
+                        <td class="cell-desc">Deposits from customers</td>
+                        <td></td><td></td><td></td><td></td>
+                    </tr>
+                    <tr class="subsection-row">
+                        <td class="cell-item">6.1</td>
+                        <td class="cell-desc">&nbsp;&nbsp;&nbsp;&nbsp;6.1 Demand deposits and current accounts</td>
+                        <td></td><td></td><td></td><td></td>
+                    </tr>
+                    {{ render_spreadsheet_row('6.1a', '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;a. Interest bearing', all_items, report) }}
+                    {{ render_spreadsheet_row('6.1b', '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;b. Non-interest bearing', all_items, report) }}
+                    {{ render_total_row('6.1c', '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;c. Total', all_items, report) }}
+                    {{ render_spreadsheet_row('6.2', '&nbsp;&nbsp;&nbsp;&nbsp;6.2 Savings deposits', all_items, report) }}
+                    <tr class="subsection-row">
+                        <td class="cell-item">6.3</td>
+                        <td class="cell-desc">&nbsp;&nbsp;&nbsp;&nbsp;6.3 Time, call and notice deposits</td>
+                        <td></td><td></td><td></td><td></td>
+                    </tr>
+                    {{ render_spreadsheet_row('6.3a', '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;a. Repayable or callable within 7 days', all_items, report) }}
+                    {{ render_spreadsheet_row('6.3b', '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;b. Between 8 days and 1 month', all_items, report) }}
+                    {{ render_spreadsheet_row('6.3c', '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;c. Between 1 and 3 months', all_items, report) }}
+                    {{ render_spreadsheet_row('6.3d', '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;d. Later than 3 months', all_items, report) }}
+                    {{ render_total_row('6.3e', '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;e. Total', all_items, report) }}
+                    {{ render_total_row('6.4', '&nbsp;&nbsp;&nbsp;&nbsp;Total deposits from customers', all_items, report) }}
+                    
+                    <!-- Continue with Items 7-11... -->
+                    <!-- Item 7 -->
+                    <tr class="section-row">
+                        <td class="cell-item">7</td>
+                        <td class="cell-desc">Amount payable under repos</td>
+                        <td></td><td></td><td></td><td></td>
+                    </tr>
+                    {{ render_spreadsheet_row('7.1', '&nbsp;&nbsp;&nbsp;&nbsp;Authorized institutions in Hong Kong', all_items, report) }}
+                    {{ render_spreadsheet_row('7.2', '&nbsp;&nbsp;&nbsp;&nbsp;Banks outside Hong Kong', all_items, report) }}
+                    {{ render_spreadsheet_row('7.3', '&nbsp;&nbsp;&nbsp;&nbsp;Non-bank customers', all_items, report) }}
+                    {{ render_total_row('7.4', '&nbsp;&nbsp;&nbsp;&nbsp;Total', all_items, report) }}
+                    
+                    <!-- Item 8 -->
+                    <tr class="section-row">
+                        <td class="cell-item">8</td>
+                        <td class="cell-desc">Due to banks</td>
+                        <td></td><td></td><td></td><td></td>
+                    </tr>
+                    {{ render_bank_rows('8.1', 'Connected authorized institutions in Hong Kong', all_items, report) }}
+                    {{ render_bank_rows('8.2', 'Other authorized institutions in Hong Kong', all_items, report) }}
+                    {{ render_bank_rows('8.3', 'Overseas offices', all_items, report) }}
+                    {{ render_bank_rows('8.4', 'Other banks outside Hong Kong', all_items, report) }}
+                    {{ render_total_row('8.5', 'Total balances due to banks', all_items, report) }}
+                    
+                    <!-- Item 9 -->
+                    <tr class="section-row">
+                        <td class="cell-item">9</td>
+                        <td class="cell-desc">Negotiable debt instruments issued</td>
+                        <td></td><td></td><td></td><td></td>
+                    </tr>
+                    {{ render_spreadsheet_row('9.1a', '&nbsp;&nbsp;&nbsp;&nbsp;Certificates of deposit - Within 1 month', all_items, report) }}
+                    {{ render_spreadsheet_row('9.1b', '&nbsp;&nbsp;&nbsp;&nbsp;Certificates of deposit - Between 1 and 3 months', all_items, report) }}
+                    {{ render_spreadsheet_row('9.1c', '&nbsp;&nbsp;&nbsp;&nbsp;Certificates of deposit - Between 3 months and 1 year', all_items, report) }}
+                    {{ render_spreadsheet_row('9.1d', '&nbsp;&nbsp;&nbsp;&nbsp;Certificates of deposit - Later than 1 year', all_items, report) }}
+                    {{ render_total_row('9.1e', '&nbsp;&nbsp;&nbsp;&nbsp;Total liabilities on NCDs', all_items, report) }}
+                    {{ render_spreadsheet_row('9.2a', '&nbsp;&nbsp;&nbsp;&nbsp;Other debt instruments - Within 1 month', all_items, report) }}
+                    {{ render_spreadsheet_row('9.2b', '&nbsp;&nbsp;&nbsp;&nbsp;Other debt instruments - Between 1 and 3 months', all_items, report) }}
+                    {{ render_spreadsheet_row('9.2c', '&nbsp;&nbsp;&nbsp;&nbsp;Other debt instruments - Later than 3 months', all_items, report) }}
+                    {{ render_total_row('9.2d', '&nbsp;&nbsp;&nbsp;&nbsp;Total other negotiable debt instruments', all_items, report) }}
+                    {{ render_total_row('9.3', 'Total negotiable debt instruments issued', all_items, report) }}
+                    
+                    <!-- Item 10 -->
+                    <tr class="section-row">
+                        <td class="cell-item">10</td>
+                        <td class="cell-desc">Other liabilities</td>
+                        <td></td><td></td><td></td><td></td>
+                    </tr>
+                    {{ render_spreadsheet_row('10.1', '&nbsp;&nbsp;&nbsp;&nbsp;Accrued interest payable', all_items, report) }}
+                    {{ render_spreadsheet_row('10.2', '&nbsp;&nbsp;&nbsp;&nbsp;Suspense items', all_items, report) }}
+                    {{ render_spreadsheet_row('10.3', '&nbsp;&nbsp;&nbsp;&nbsp;Others', all_items, report) }}
+                    {{ render_total_row('10.4', '&nbsp;&nbsp;&nbsp;&nbsp;Total', all_items, report) }}
+                    
+                    <!-- Item 11: TOTAL LIABILITIES -->
+                    {{ render_grand_total_row('11', 'TOTAL LIABILITIES', all_items, report) }}
+                    
+                    <!-- PART II: ASSETS -->
+                    <tr class="part-header">
+                        <td colspan="6">II. ASSETS</td>
+                    </tr>
+                    
+                    <!-- Items 12-25 -->
+                    {{ render_spreadsheet_row('12', '12 Cash', all_items, report) }}
+                    {{ render_spreadsheet_row('13', '13 Government certificate of indebtedness for notes issued', all_items, report) }}
+                    
+                    <!-- Item 14 -->
+                    <tr class="section-row">
+                        <td class="cell-item">14</td>
+                        <td class="cell-desc">Due from Exchange Fund</td>
+                        <td></td><td></td><td></td><td></td>
+                    </tr>
+                    {{ render_spreadsheet_row('14a', '&nbsp;&nbsp;&nbsp;&nbsp;a. Repayable or callable within 1 month', all_items, report) }}
+                    {{ render_spreadsheet_row('14b', '&nbsp;&nbsp;&nbsp;&nbsp;b. Between 1 and 3 months', all_items, report) }}
+                    {{ render_spreadsheet_row('14c', '&nbsp;&nbsp;&nbsp;&nbsp;c. Later than 3 months', all_items, report) }}
+                    {{ render_total_row('14d', '&nbsp;&nbsp;&nbsp;&nbsp;d. Total', all_items, report) }}
+                    
+                    <!-- Item 15 -->
+                    <tr class="section-row">
+                        <td class="cell-item">15</td>
+                        <td class="cell-desc">Loans and advances to customers</td>
+                        <td></td><td></td><td></td><td></td>
+                    </tr>
+                    {{ render_spreadsheet_row('15.1', '&nbsp;&nbsp;&nbsp;&nbsp;To finance imports to/exports from Hong Kong', all_items, report) }}
+                    {{ render_spreadsheet_row('15.2', '&nbsp;&nbsp;&nbsp;&nbsp;To finance merchandising trade', all_items, report) }}
+                    {{ render_spreadsheet_row('15.3', '&nbsp;&nbsp;&nbsp;&nbsp;Other loans for use in Hong Kong', all_items, report) }}
+                    {{ render_spreadsheet_row('15.4', '&nbsp;&nbsp;&nbsp;&nbsp;Other loans for use outside Hong Kong', all_items, report) }}
+                    {{ render_spreadsheet_row('15.5', '&nbsp;&nbsp;&nbsp;&nbsp;Unknown place of use, customer in Hong Kong', all_items, report) }}
+                    {{ render_spreadsheet_row('15.6', '&nbsp;&nbsp;&nbsp;&nbsp;Unknown place of use, customer outside Hong Kong', all_items, report) }}
+                    {{ render_spreadsheet_row('15.7a', '&nbsp;&nbsp;&nbsp;&nbsp;Overdrafts', all_items, report) }}
+                    {{ render_spreadsheet_row('15.7b', '&nbsp;&nbsp;&nbsp;&nbsp;Other loans repayable on demand', all_items, report) }}
+                    {{ render_spreadsheet_row('15.7c', '&nbsp;&nbsp;&nbsp;&nbsp;Due within 1 month', all_items, report) }}
+                    {{ render_spreadsheet_row('15.7d', '&nbsp;&nbsp;&nbsp;&nbsp;Between 1 and 3 months', all_items, report) }}
+                    {{ render_spreadsheet_row('15.7e', '&nbsp;&nbsp;&nbsp;&nbsp;Between 3 months and 1 year', all_items, report) }}
+                    {{ render_spreadsheet_row('15.7f', '&nbsp;&nbsp;&nbsp;&nbsp;Later than 1 year', all_items, report) }}
+                    {{ render_total_row('15.7g', '&nbsp;&nbsp;&nbsp;&nbsp;Total loans and advances to customers', all_items, report) }}
+                    
+                    <!-- Items 16-22 -->
+                    <tr class="section-row">
+                        <td class="cell-item">16</td>
+                        <td class="cell-desc">Amount receivable under reverse repos</td>
+                        <td></td><td></td><td></td><td></td>
+                    </tr>
+                    {{ render_spreadsheet_row('16.1', '&nbsp;&nbsp;&nbsp;&nbsp;Authorized institutions in Hong Kong', all_items, report) }}
+                    {{ render_spreadsheet_row('16.2', '&nbsp;&nbsp;&nbsp;&nbsp;Banks outside Hong Kong', all_items, report) }}
+                    {{ render_spreadsheet_row('16.3', '&nbsp;&nbsp;&nbsp;&nbsp;Non-bank customers', all_items, report) }}
+                    {{ render_total_row('16.4', '&nbsp;&nbsp;&nbsp;&nbsp;Total', all_items, report) }}
+                    
+                    <tr class="section-row">
+                        <td class="cell-item">17</td>
+                        <td class="cell-desc">Due from banks</td>
+                        <td></td><td></td><td></td><td></td>
+                    </tr>
+                    {{ render_bank_rows('17.1', 'Connected authorized institutions in Hong Kong', all_items, report) }}
+                    {{ render_bank_rows('17.2', 'Other authorized institutions in Hong Kong', all_items, report) }}
+                    {{ render_bank_rows('17.3', 'Overseas offices', all_items, report) }}
+                    {{ render_bank_rows('17.4', 'Other banks outside Hong Kong', all_items, report) }}
+                    {{ render_total_row('17.5', 'Total balances due from banks', all_items, report) }}
+                    
+                    <tr class="section-row">
+                        <td class="cell-item">18</td>
+                        <td class="cell-desc">Negotiable certificates of deposit held</td>
+                        <td></td><td></td><td></td><td></td>
+                    </tr>
+                    {{ render_spreadsheet_row('18.1', '&nbsp;&nbsp;&nbsp;&nbsp;Issued by licensed banks in Hong Kong', all_items, report) }}
+                    {{ render_spreadsheet_row('18.2', '&nbsp;&nbsp;&nbsp;&nbsp;Issued by restricted licence banks in HK', all_items, report) }}
+                    {{ render_spreadsheet_row('18.3', '&nbsp;&nbsp;&nbsp;&nbsp;Issued by deposit-taking companies in HK', all_items, report) }}
+                    {{ render_spreadsheet_row('18.4a', '&nbsp;&nbsp;&nbsp;&nbsp;Issued by AIs in HK - Within 1 month', all_items, report) }}
+                    {{ render_spreadsheet_row('18.4b', '&nbsp;&nbsp;&nbsp;&nbsp;Issued by AIs in HK - Between 1 and 3 months', all_items, report) }}
+                    {{ render_spreadsheet_row('18.4c', '&nbsp;&nbsp;&nbsp;&nbsp;Issued by AIs in HK - Between 3 months and 1 year', all_items, report) }}
+                    {{ render_spreadsheet_row('18.4d', '&nbsp;&nbsp;&nbsp;&nbsp;Issued by AIs in HK - Later than 1 year', all_items, report) }}
+                    {{ render_total_row('18.4e', '&nbsp;&nbsp;&nbsp;&nbsp;Total', all_items, report) }}
+                    {{ render_spreadsheet_row('18.5a', '&nbsp;&nbsp;&nbsp;&nbsp;Issued by banks outside HK - Within 1 month', all_items, report) }}
+                    {{ render_spreadsheet_row('18.5b', '&nbsp;&nbsp;&nbsp;&nbsp;Issued by banks outside HK - Between 1 and 3 months', all_items, report) }}
+                    {{ render_spreadsheet_row('18.5c', '&nbsp;&nbsp;&nbsp;&nbsp;Issued by banks outside HK - Between 3 months and 1 year', all_items, report) }}
+                    {{ render_spreadsheet_row('18.5d', '&nbsp;&nbsp;&nbsp;&nbsp;Issued by banks outside HK - Later than 1 year', all_items, report) }}
+                    {{ render_total_row('18.5e', '&nbsp;&nbsp;&nbsp;&nbsp;Total', all_items, report) }}
+                    {{ render_total_row('18.6', 'Total negotiable certificates of deposit held', all_items, report) }}
+                    
+                    <!-- Item 19 -->
+                    <tr class="section-row">
+                        <td class="cell-item">19</td>
+                        <td class="cell-desc">All negotiable debt instruments held, other than NCDs</td>
+                        <td></td><td></td><td></td><td></td>
+                    </tr>
+                    {{ render_spreadsheet_row('19.1a', '&nbsp;&nbsp;&nbsp;&nbsp;Floating rate notes - issued by AIs in HK', all_items, report) }}
+                    {{ render_spreadsheet_row('19.1b', '&nbsp;&nbsp;&nbsp;&nbsp;Floating rate notes - issued by non-bank in HK', all_items, report) }}
+                    {{ render_spreadsheet_row('19.1c', '&nbsp;&nbsp;&nbsp;&nbsp;Floating rate notes - issued by banks outside HK', all_items, report) }}
+                    {{ render_spreadsheet_row('19.1d', '&nbsp;&nbsp;&nbsp;&nbsp;Floating rate notes - issued by non-bank outside HK', all_items, report) }}
+                    {{ render_total_row('19.1e', '&nbsp;&nbsp;&nbsp;&nbsp;Total floating rate notes held', all_items, report) }}
+                    {{ render_spreadsheet_row('19.2a1', '&nbsp;&nbsp;&nbsp;&nbsp;Acceptance/bills by banks - exports from HK', all_items, report) }}
+                    {{ render_spreadsheet_row('19.2a2', '&nbsp;&nbsp;&nbsp;&nbsp;Acceptance/bills by banks - others', all_items, report) }}
+                    {{ render_spreadsheet_row('19.2b1', '&nbsp;&nbsp;&nbsp;&nbsp;Acceptance/bills by non-banks - exports from HK', all_items, report) }}
+                    {{ render_spreadsheet_row('19.2b2', '&nbsp;&nbsp;&nbsp;&nbsp;Acceptance/bills by non-banks - others', all_items, report) }}
+                    {{ render_total_row('19.2c', '&nbsp;&nbsp;&nbsp;&nbsp;Total acceptance and bills', all_items, report) }}
+                    {{ render_spreadsheet_row('19.3a', '&nbsp;&nbsp;&nbsp;&nbsp;Commercial paper - issued in Hong Kong', all_items, report) }}
+                    {{ render_spreadsheet_row('19.3b', '&nbsp;&nbsp;&nbsp;&nbsp;Commercial paper - issued outside Hong Kong', all_items, report) }}
+                    {{ render_total_row('19.3c', '&nbsp;&nbsp;&nbsp;&nbsp;Total commercial paper', all_items, report) }}
+                    {{ render_spreadsheet_row('19.4a', '&nbsp;&nbsp;&nbsp;&nbsp;Government bills/notes/bonds - issued in HK', all_items, report) }}
+                    {{ render_spreadsheet_row('19.4b', '&nbsp;&nbsp;&nbsp;&nbsp;Government bills/notes/bonds - issued outside HK', all_items, report) }}
+                    {{ render_total_row('19.4c', '&nbsp;&nbsp;&nbsp;&nbsp;Total government securities', all_items, report) }}
+                    {{ render_spreadsheet_row('19.5a', '&nbsp;&nbsp;&nbsp;&nbsp;Other debt instruments - issued in HK', all_items, report) }}
+                    {{ render_spreadsheet_row('19.5b', '&nbsp;&nbsp;&nbsp;&nbsp;Other debt instruments - issued outside HK', all_items, report) }}
+                    {{ render_total_row('19.5c', '&nbsp;&nbsp;&nbsp;&nbsp;Total other debt instruments', all_items, report) }}
+                    {{ render_spreadsheet_row('19.6a', '&nbsp;&nbsp;&nbsp;&nbsp;By remaining maturity - Within 1 month', all_items, report) }}
+                    {{ render_spreadsheet_row('19.6b', '&nbsp;&nbsp;&nbsp;&nbsp;By remaining maturity - Between 1 and 3 months', all_items, report) }}
+                    {{ render_spreadsheet_row('19.6c', '&nbsp;&nbsp;&nbsp;&nbsp;By remaining maturity - Later than 3 months', all_items, report) }}
+                    {{ render_total_row('19.6d', '&nbsp;&nbsp;&nbsp;&nbsp;Total by remaining maturity', all_items, report) }}
+                    
+                    <!-- Item 20 -->
+                    <tr class="section-row">
+                        <td class="cell-item">20</td>
+                        <td class="cell-desc">Investments</td>
+                        <td></td><td></td><td></td><td></td>
+                    </tr>
+                    {{ render_spreadsheet_row('20.1a', '&nbsp;&nbsp;&nbsp;&nbsp;Shareholdings - Listed', all_items, report) }}
+                    {{ render_spreadsheet_row('20.1b', '&nbsp;&nbsp;&nbsp;&nbsp;Shareholdings - Unlisted', all_items, report) }}
+                    {{ render_total_row('20.1c', '&nbsp;&nbsp;&nbsp;&nbsp;Total shareholdings', all_items, report) }}
+                    {{ render_spreadsheet_row('20.2', '&nbsp;&nbsp;&nbsp;&nbsp;Other investments', all_items, report) }}
+                    {{ render_total_row('20.3', 'Total investments', all_items, report) }}
+                    
+                    <!-- Item 21 -->
+                    <tr class="section-row">
+                        <td class="cell-item">21</td>
+                        <td class="cell-desc">Interests in land and buildings</td>
+                        <td></td><td></td><td></td><td></td>
+                    </tr>
+                    {{ render_spreadsheet_row('21.1', '&nbsp;&nbsp;&nbsp;&nbsp;Bank premises', all_items, report) }}
+                    {{ render_spreadsheet_row('21.2', '&nbsp;&nbsp;&nbsp;&nbsp;Other interests in land and buildings', all_items, report) }}
+                    {{ render_total_row('21.3', '&nbsp;&nbsp;&nbsp;&nbsp;Total', all_items, report) }}
+                    
+                    <!-- Item 22 -->
+                    <tr class="section-row">
+                        <td class="cell-item">22</td>
+                        <td class="cell-desc">Other assets</td>
+                        <td></td><td></td><td></td><td></td>
+                    </tr>
+                    {{ render_spreadsheet_row('22.1', '&nbsp;&nbsp;&nbsp;&nbsp;Accrued interest receivable', all_items, report) }}
+                    {{ render_spreadsheet_row('22.2', '&nbsp;&nbsp;&nbsp;&nbsp;Fixed assets', all_items, report) }}
+                    {{ render_spreadsheet_row('22.3', '&nbsp;&nbsp;&nbsp;&nbsp;Suspense items', all_items, report) }}
+                    {{ render_spreadsheet_row('22.4', '&nbsp;&nbsp;&nbsp;&nbsp;Others', all_items, report) }}
+                    {{ render_total_row('22.5', '&nbsp;&nbsp;&nbsp;&nbsp;Total', all_items, report) }}
+                    
+                    <!-- Grand totals -->
+                    {{ render_grand_total_row('23', 'TOTAL ASSETS', all_items, report) }}
+                    {{ render_spreadsheet_row('24', 'Less: Provisions', all_items, report) }}
+                    {{ render_grand_total_row('25', 'TOTAL ASSETS LESS PROVISIONS', all_items, report) }}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Context Menu -->
+<div id="contextMenu" class="context-menu">
+    <div class="menu-item" id="menuDrillDown">
+        <i class="bi bi-search"></i> Drill Down
+    </div>
+    <div class="menu-item" id="menuAdjust" style="display: none;">
+        <i class="bi bi-pencil"></i> Adjust Value
+    </div>
+    <div class="menu-item" id="menuViewFormula">
+        <i class="bi bi-calculator"></i> View Formula
+    </div>
+    <div class="menu-divider"></div>
+    <div class="menu-item" id="menuViewHistory">
+        <i class="bi bi-clock-history"></i> View History
+    </div>
+</div>
+
+<!-- Formula Modal -->
+<div class="modal fade" id="formulaModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Formula</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="formulaContent"></div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Layout */
+.spreadsheet-container {
+    display: flex;
+    height: calc(100vh - 56px);
+    overflow: hidden;
+}
+
+/* Sidebar */
+.sidebar {
+    width: 260px;
+    background: #f5f5f5;
+    border-right: 1px solid #ccc;
+    display: flex;
+    flex-direction: column;
+}
+
+.sidebar-header {
+    padding: 10px 15px;
+    background: #e0e0e0;
+    border-bottom: 1px solid #ccc;
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.tree-view {
+    padding: 10px;
+    flex: 1;
+    overflow-y: auto;
+}
+
+.tree-item {
+    padding: 4px 8px;
+    cursor: pointer;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.tree-item:hover {
+    background: #e3f2fd;
+}
+
+.tree-item.active {
+    background: #bbdefb;
+}
+
+.tree-leaf {
+    padding-left: 24px;
+}
+
+.tree-children {
+    margin-left: 8px;
+    border-left: 1px solid #ddd;
+}
+
+.sidebar-section {
+    border-top: 1px solid #ccc;
+}
+
+.action-list {
+    padding: 10px;
+}
+
+.action-btn {
+    display: block;
+    width: 100%;
+    padding: 8px 12px;
+    margin-bottom: 6px;
+    background: #fff;
+    border: 1px solid #ccc;
+    border-radius: 3px;
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.action-btn:hover {
+    background: #f0f0f0;
+}
+
+.btn-submit {
+    background: #28a745;
+    color: white;
+    border-color: #28a745;
+}
+
+.btn-submit:hover {
+    background: #218838;
+}
+
+/* Main Content */
+.main-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* Title Bar */
+.title-bar {
+    background: #2c5aa0;
+    color: white;
+    padding: 12px 20px;
+    border-bottom: 1px solid #1a3a6e;
+}
+
+.report-title {
+    font-size: 16px;
+    font-weight: 600;
+    text-align: center;
+    margin-bottom: 4px;
+}
+
+.report-info {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+}
+
+.institution-name {
+    font-weight: 500;
+}
+
+.report-status {
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.status-draft {
+    background: #ffc107;
+    color: #000;
+}
+
+.status-submitted {
+    background: #28a745;
+    color: #fff;
+}
+
+/* Grid */
+.grid-container {
+    flex: 1;
+    overflow: auto;
+    background: #fff;
+}
+
+.spreadsheet-grid {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    font-family: 'Segoe UI', Arial, sans-serif;
+}
+
+.spreadsheet-grid th {
+    background: #e0e0e0;
+    border: 1px solid #b0b0b0;
+    padding: 6px 8px;
+    font-weight: 600;
+    text-align: center;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.spreadsheet-grid td {
+    border: 1px solid #d0d0d0;
+    padding: 4px 8px;
+    height: 24px;
+}
+
+/* Column widths */
+.col-item {
+    width: 50px;
+    text-align: center;
+}
+
+.col-desc {
+    width: 350px;
+    text-align: left;
+}
+
+.col-amount {
+    width: 130px;
+    text-align: right;
+}
+
+/* Row types */
+.part-header {
+    background: #c5c5c5;
+    font-weight: 700;
+    font-size: 13px;
+}
+
+.part-header td {
+    padding: 6px 8px;
+    border: 1px solid #999;
+}
+
+.section-row {
+    background: #e8e8e8;
+    font-weight: 600;
+}
+
+.section-row td {
+    border-top: 2px solid #bbb;
+}
+
+.subsection-row {
+    background: #f5f5f5;
+}
+
+.subsection-row .cell-desc {
+    font-style: italic;
+}
+
+/* Cell styling */
+.cell-item {
+    text-align: center;
+    font-family: 'Courier New', monospace;
+}
+
+.cell-desc {
+    white-space: nowrap;
+}
+
+.cell-amount {
+    text-align: right;
+    font-family: 'Courier New', monospace;
+}
+
+.cell-amount:hover {
+    background: #e3f2fd;
+}
+
+.cell-amount.editable:hover {
+    background: #fff3cd;
+    cursor: pointer;
+}
+
+/* Total rows */
+.total-row {
+    background: #f0f0f0;
+    font-weight: 600;
+}
+
+.total-row .cell-amount {
+    background: #f0f0f0;
+}
+
+/* Grand total rows */
+.grand-total-row {
+    background: #2c5aa0 !important;
+    color: white !important;
+    font-weight: 700;
+}
+
+.grand-total-row td {
+    border-top: 2px solid #1a3a6e;
+}
+
+.grand-total-row .cell-amount {
+    background: #2c5aa0;
+    color: white;
+}
+
+/* Context Menu */
+.context-menu {
+    position: absolute;
+    display: none;
+    background: #fff;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    min-width: 180px;
+    z-index: 1000;
+}
+
+.menu-item {
+    padding: 8px 16px;
+    cursor: pointer;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.menu-item:hover {
+    background: #e3f2fd;
+}
+
+.menu-divider {
+    height: 1px;
+    background: #ddd;
+    margin: 4px 0;
+}
+
+/* Input cell */
+.cell-input {
+    width: 100%;
+    border: 2px solid #2c5aa0;
+    padding: 2px 4px;
+    font-family: 'Courier New', monospace;
+    text-align: right;
+    outline: none;
+    font-size: 12px;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentCell = null;
+let currentItemCode = null;
+let currentCurrency = null;
+
+function getCsrfToken() {
+    return document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+}
+
+// Double-click to edit
+document.querySelectorAll('.cell-amount.editable').forEach(cell => {
+    cell.addEventListener('dblclick', function(e) {
+        {% if report.status != 'draft' %}
+        alert('This report has been submitted and cannot be modified.');
+        return;
+        {% endif %}
+        
+        if (this.dataset.calculated === 'true') {
+            alert('This is a calculated total and cannot be edited directly.');
+            return;
+        }
+        
+        startEdit(this);
+    });
+});
+
+// Right-click context menu
+document.querySelectorAll('#mabs1Grid td').forEach(cell => {
+    cell.addEventListener('contextmenu', function(e) {
+        e.preventDefault();
+        showContextMenu(e, this);
+    });
+});
+
+document.addEventListener('click', function() {
+    document.getElementById('contextMenu').style.display = 'none';
+});
+
+function startEdit(cell) {
+    if (currentCell) cancelEdit();
+    
+    currentCell = cell;
+    const currentValue = cell.textContent.trim().replace(/,/g, '');
+    const itemCode = cell.dataset.itemCode;
+    const currency = cell.dataset.currency;
+    
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'cell-input';
+    input.value = currentValue === '-' ? '' : currentValue;
+    
+    cell.innerHTML = '';
+    cell.appendChild(input);
+    input.focus();
+    input.select();
+    
+    input.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') saveEdit(itemCode, currency, input.value);
+        else if (e.key === 'Escape') cancelEdit();
+    });
+    
+    input.addEventListener('blur', function() {
+        saveEdit(itemCode, currency, input.value);
+    });
+}
+
+function cancelEdit() {
+    location.reload();
+}
+
+function saveEdit(itemCode, currency, value) {
+    const numValue = parseFloat(value.replace(/,/g, '')) || 0;
+    
+    fetch(`/reports/{{ report.id }}/cell/${itemCode}/${currency}`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCsrfToken()
+        },
+        body: JSON.stringify({ value: numValue })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) location.reload();
+        else {
+            alert('Error: ' + data.message);
+            location.reload();
+        }
+    })
+    .catch(() => location.reload());
+}
+
+function showContextMenu(e, cell) {
+    const menu = document.getElementById('contextMenu');
+    const row = cell.closest('tr');
+    const amountCell = row.querySelector('.cell-amount[data-item-code]');
+    
+    if (!amountCell) {
+        menu.style.display = 'none';
+        return;
+    }
+    
+    const itemCode = amountCell.dataset.itemCode;
+    const isCalculated = amountCell.dataset.calculated === 'true';
+    
+    let currency = 'total';
+    if (cell.dataset.currency) currency = cell.dataset.currency;
+    else if (cell.cellIndex === 2) currency = 'hkd';
+    else if (cell.cellIndex === 3) currency = 'usd';
+    else if (cell.cellIndex === 4) currency = 'other';
+    else if (cell.cellIndex === 5) currency = 'total';
+    
+    currentItemCode = itemCode;
+    currentCurrency = currency;
+    
+    menu.style.display = 'block';
+    menu.style.left = e.pageX + 'px';
+    menu.style.top = e.pageY + 'px';
+    
+    const drillDownItem = document.getElementById('menuDrillDown');
+    const adjustItem = document.getElementById('menuAdjust');
+    
+    if (isCalculated) {
+        drillDownItem.innerHTML = '<i class="bi bi-calculator"></i> View Formula';
+        drillDownItem.onclick = () => showFormula(itemCode);
+    } else {
+        drillDownItem.innerHTML = '<i class="bi bi-search"></i> Drill Down';
+        drillDownItem.onclick = () => drillDown(itemCode, currency);
+    }
+    
+    {% if report.status == 'draft' %}
+    if (!isCalculated && currency !== 'total') {
+        adjustItem.style.display = 'block';
+        adjustItem.onclick = () => {
+            const targetCell = row.querySelector(`.cell-amount[data-currency="${currency}"]`);
+            if (targetCell) startEdit(targetCell);
+            menu.style.display = 'none';
+        };
+    } else {
+        adjustItem.style.display = 'none';
+    }
+    {% else %}
+    adjustItem.style.display = 'none';
+    {% endif %}
+    
+    document.getElementById('menuViewFormula').onclick = () => showFormula(itemCode);
+    document.getElementById('menuViewHistory').onclick = () => viewHistory(itemCode);
+}
+
+function drillDown(itemCode, currency) {
+    window.open(`/reports/drill-down/{{ report.id }}/${itemCode}/${currency}`, '_blank');
+}
+
+function showFormula(itemCode) {
+    fetch(`/reports/api/cell-metadata/{{ report.id }}/${itemCode}`)
+    .then(response => response.json())
+    .then(data => {
+        let content = '';
+        if (data.error) {
+            content = '<p>No formula information available.</p>';
+        } else {
+            content = `
+                <p><strong>Item:</strong> ${itemCode}</p>
+                <p><strong>Description:</strong> ${data.description || 'N/A'}</p>
+                <hr>
+                <p><strong>Formula:</strong></p>
+                <p>${data.formula || 'Sum of component items'}</p>
+                ${data.components ? `<p><strong>Components:</strong> ${data.components.join(', ')}</p>` : ''}
+            `;
+        }
+        document.getElementById('formulaContent').innerHTML = content;
+        new bootstrap.Modal(document.getElementById('formulaModal')).show();
+    });
+}
+
+function viewHistory(itemCode) {
+    window.open(`/reports/{{ report.id }}/adjustments`, '_blank');
+}
+
+function runAggregation() {
+    if (confirm('Run aggregation from source data?')) {
+        window.location.href = '{{ url_for("source_data.aggregate_report", report_id=report.id) }}';
+    }
+}
+
+function resetAggregation() {
+    if (confirm('Clear all aggregation results? Source data will be preserved.')) {
+        fetch(`/reports/{{ report.id }}/reset-aggregation`, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': getCsrfToken() }
+        })
+        .then(() => location.reload())
+        .catch(() => location.reload());
+    }
+}
+
+function exportExcel() {
+    window.location.href = '{{ url_for("reports.export_excel", id=report.id) }}';
+}
+
+function submitReport() {
+    if (confirm('Submit this report to HKMA?')) {
+        window.location.href = '{{ url_for("reports.submit_report", id=report.id) }}';
+    }
+}
+</script>
+{% endblock %}
+
+{% macro render_spreadsheet_row(code, name, all_items, report) %}
+{% set item = all_items.get(code) %}
+{% if item %}
+{% set is_calculated = item.is_calculated %}
+<tr>
+    <td class="cell-item">{{ code }}</td>
+    <td class="cell-desc">{{ name|safe }}</td>
+    <td class="cell-amount {{ 'editable' if not is_calculated and report.status == 'draft' else '' }}" 
+        data-item-code="{{ code }}" data-currency="hkd" data-calculated="{{ 'true' if is_calculated else 'false' }}">
+        {{ "{:,.2f}".format(item.amount_hkd) if item.amount_hkd else '-' }}
+    </td>
+    <td class="cell-amount {{ 'editable' if not is_calculated and report.status == 'draft' else '' }}"
+        data-item-code="{{ code }}" data-currency="usd" data-calculated="{{ 'true' if is_calculated else 'false' }}">
+        {{ "{:,.2f}".format(item.amount_usd) if item.amount_usd else '-' }}
+    </td>
+    <td class="cell-amount {{ 'editable' if not is_calculated and report.status == 'draft' else '' }}"
+        data-item-code="{{ code }}" data-currency="other" data-calculated="{{ 'true' if is_calculated else 'false' }}">
+        {{ "{:,.2f}".format(item.amount_other) if item.amount_other else '-' }}
+    </td>
+    <td class="cell-amount"
+        data-item-code="{{ code }}" data-currency="total" data-calculated="true">
+        {{ "{:,.2f}".format(item.amount_total) if item.amount_total else '-' }}
+    </td>
+</tr>
+{% endif %}
+{% endmacro %}
+
+{% macro render_total_row(code, name, all_items, report) %}
+{% set item = all_items.get(code) %}
+{% if item %}
+<tr class="total-row">
+    <td class="cell-item">{{ code }}</td>
+    <td class="cell-desc">{{ name|safe }}</td>
+    <td class="cell-amount" data-item-code="{{ code }}" data-currency="hkd" data-calculated="true">
+        {{ "{:,.2f}".format(item.get_calculated_value('hkd')) if item.get_calculated_value('hkd') else '-' }}
+    </td>
+    <td class="cell-amount" data-item-code="{{ code }}" data-currency="usd" data-calculated="true">
+        {{ "{:,.2f}".format(item.get_calculated_value('usd')) if item.get_calculated_value('usd') else '-' }}
+    </td>
+    <td class="cell-amount" data-item-code="{{ code }}" data-currency="other" data-calculated="true">
+        {{ "{:,.2f}".format(item.get_calculated_value('other')) if item.get_calculated_value('other') else '-' }}
+    </td>
+    <td class="cell-amount" data-item-code="{{ code }}" data-currency="total" data-calculated="true">
+        {{ "{:,.2f}".format(item.get_calculated_value('total')) if item.get_calculated_value('total') else '-' }}
+    </td>
+</tr>
+{% endif %}
+{% endmacro %}
+
+{% macro render_grand_total_row(code, name, all_items, report) %}
+{% set item = all_items.get(code) %}
+{% if item %}
+<tr class="grand-total-row">
+    <td class="cell-item">{{ code }}</td>
+    <td class="cell-desc">{{ name }}</td>
+    <td class="cell-amount" data-item-code="{{ code }}" data-currency="hkd" data-calculated="true">
+        {{ "{:,.2f}".format(item.get_calculated_value('hkd')) if item.get_calculated_value('hkd') else '-' }}
+    </td>
+    <td class="cell-amount" data-item-code="{{ code }}" data-currency="usd" data-calculated="true">
+        {{ "{:,.2f}".format(item.get_calculated_value('usd')) if item.get_calculated_value('usd') else '-' }}
+    </td>
+    <td class="cell-amount" data-item-code="{{ code }}" data-currency="other" data-calculated="true">
+        {{ "{:,.2f}".format(item.get_calculated_value('other')) if item.get_calculated_value('other') else '-' }}
+    </td>
+    <td class="cell-amount" data-item-code="{{ code }}" data-currency="total" data-calculated="true">
+        {{ "{:,.2f}".format(item.get_calculated_value('total')) if item.get_calculated_value('total') else '-' }}
+    </td>
+</tr>
+{% endif %}
+{% endmacro %}
+
+{% macro render_bank_rows(prefix, label, all_items, report) %}
+<tr class="subsection-row">
+    <td class="cell-item"></td>
+    <td class="cell-desc">&nbsp;&nbsp;&nbsp;&nbsp;{{ label }}</td>
+    <td></td><td></td><td></td><td></td>
+</tr>
+{{ render_spreadsheet_row(prefix ~ 'a', '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Payable on demand and money at call', all_items, report) }}
+{{ render_spreadsheet_row(prefix ~ 'b', '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Repayable or callable within 1 month', all_items, report) }}
+{{ render_spreadsheet_row(prefix ~ 'c', '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Between 1 and 3 months', all_items, report) }}
+{{ render_spreadsheet_row(prefix ~ 'd', '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Later than 3 months', all_items, report) }}
+{{ render_total_row(prefix ~ 'e', '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Total', all_items, report) }}
+{% endmacro %}

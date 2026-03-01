@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+
+{% block title %}Summary - {{ report.institution.institution_code }} - HKMA Regulatory Reporting{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb -->
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Dashboard</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('main.reports') }}">Reports</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('reports.view_report', id=report.id) }}">{{ report.report_date.strftime('%Y-%m') }}</a></li>
+        <li class="breadcrumb-item active">Summary</li>
+    </ol>
+</nav>
+
+<!-- Header -->
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h1 class="display-6 fw-bold">
+            <i class="bi bi-bar-chart"></i> Report Summary
+        </h1>
+        <p class="text-muted">
+            Consolidated view of MA(BS)1 report data<br>
+            <strong>Institution:</strong> {{ report.institution.name }} | 
+            <strong>Report Date:</strong> {{ report.report_date.strftime('%Y-%m-%d') }}
+        </p>
+    </div>
+    <div class="col-md-4 text-end">
+        <a href="{{ url_for('reports.export_excel', id=report.id) }}" class="btn btn-outline-success">
+            <i class="bi bi-download"></i> Export Excel
+        </a>
+        <a href="{{ url_for('reports.view_report', id=report.id) }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back
+        </a>
+    </div>
+</div>
+
+<!-- Balance Check -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card {% if total_assets_less_provisions == total_liabilities %}border-success{% else %}border-warning{% endif %}">
+            <div class="card-header {% if total_assets_less_provisions == total_liabilities %}bg-success text-white{% else %}bg-warning{% endif %}">
+                <i class="bi bi-balance-scale"></i> Balance Check
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-4">
+                        <h6 class="text-muted">Total Liabilities (Item 11)</h6>
+                        <h4 class="font-monospace">{{ "{:,.2f}".format(total_liabilities) }}</h4>
+                    </div>
+                    <div class="col-md-4">
+                        <h6 class="text-muted">Total Assets Less Provisions (Item 25)</h6>
+                        <h4 class="font-monospace">{{ "{:,.2f}".format(total_assets_less_provisions) }}</h4>
+                    </div>
+                    <div class="col-md-4">
+                        <h6 class="text-muted">Difference</h6>
+                        <h4 class="font-monospace {% if (total_assets_less_provisions - total_liabilities)|abs < 0.01 %}text-success{% else %}text-danger{% endif %}">
+                            {{ "{:,.2f}".format(total_assets_less_provisions - total_liabilities) }}
+                        </h4>
+                    </div>
+                </div>
+                {% if (total_assets_less_provisions - total_liabilities)|abs >= 0.01 %}
+                <div class="alert alert-warning mt-3 mb-0">
+                    <i class="bi bi-exclamation-triangle"></i> 
+                    <strong>Warning:</strong> Total liabilities must equal total assets less provisions. 
+                    Please review your data before submission.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Currency Composition -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-currency-exchange"></i> Liabilities - Currency Composition
+            </div>
+            <div class="card-body">
+                <table class="table table-sm">
+                    <tbody>
+                        <tr>
+                            <td>HK$</td>
+                            <td class="text-end font-monospace">{{ "{:,.2f}".format(liabilities_hkd) }}</td>
+                        </tr>
+                        <tr>
+                            <td>US$</td>
+                            <td class="text-end font-monospace">{{ "{:,.2f}".format(liabilities_usd) }}</td>
+                        </tr>
+                        <tr>
+                            <td>Other Currencies</td>
+                            <td class="text-end font-monospace">{{ "{:,.2f}".format(liabilities_other) }}</td>
+                        </tr>
+                        <tr class="table-primary fw-bold">
+                            <td>Total</td>
+                            <td class="text-end font-monospace">{{ "{:,.2f}".format(liabilities_hkd + liabilities_usd + liabilities_other) }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-currency-exchange"></i> Assets - Currency Composition
+            </div>
+            <div class="card-body">
+                <table class="table table-sm">
+                    <tbody>
+                        <tr>
+                            <td>HK$</td>
+                            <td class="text-end font-monospace">{{ "{:,.2f}".format(assets_hkd) }}</td>
+                        </tr>
+                        <tr>
+                            <td>US$</td>
+                            <td class="text-end font-monospace">{{ "{:,.2f}".format(assets_usd) }}</td>
+                        </tr>
+                        <tr>
+                            <td>Other Currencies</td>
+                            <td class="text-end font-monospace">{{ "{:,.2f}".format(assets_other) }}</td>
+                        </tr>
+                        <tr class="table-primary fw-bold">
+                            <td>Total</td>
+                            <td class="text-end font-monospace">{{ "{:,.2f}".format(assets_hkd + assets_usd + assets_other) }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Part I: Liabilities Summary -->
+<div class="card mb-4">
+    <div class="card-header">
+        <i class="bi bi-table"></i> Part I: LIABILITIES Summary
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover table-sm mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Item</th>
+                        <th>Description</th>
+                        <th class="text-end">HK$</th>
+                        <th class="text-end">US$</th>
+                        <th class="text-end">Other</th>
+                        <th class="text-end">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in liabilities_items %}
+                    {% if item.item_code in ['1.4', '5d', '6.4', '7.4', '8.5', '9.3', '10.4', '11'] %}
+                    <tr class="table-primary fw-bold">
+                    {% else %}
+                    <tr>
+                    {% endif %}
+                        <td class="font-monospace">{{ item.item_code }}</td>
+                        <td>{{ item.item_name }}</td>
+                        <td class="text-end font-monospace">{{ "{:,.2f}".format(item.amount_hkd) if item.amount_hkd else '-' }}</td>
+                        <td class="text-end font-monospace">{{ "{:,.2f}".format(item.amount_usd) if item.amount_usd else '-' }}</td>
+                        <td class="text-end font-monospace">{{ "{:,.2f}".format(item.amount_other) if item.amount_other else '-' }}</td>
+                        <td class="text-end font-monospace">{{ "{:,.2f}".format(item.amount_total) if item.amount_total else '-' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Part II: Assets Summary -->
+<div class="card mb-4">
+    <div class="card-header">
+        <i class="bi bi-table"></i> Part II: ASSETS Summary
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover table-sm mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Item</th>
+                        <th>Description</th>
+                        <th class="text-end">HK$</th>
+                        <th class="text-end">US$</th>
+                        <th class="text-end">Other</th>
+                        <th class="text-end">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in assets_items %}
+                    {% if item.item_code in ['14d', '15.7g', '16.4', '17.5', '18.6', '19.6d', '20.3', '21.3', '22.5', '23', '25'] %}
+                    <tr class="table-primary fw-bold">
+                    {% else %}
+                    <tr>
+                    {% endif %}
+                        <td class="font-monospace">{{ item.item_code }}</td>
+                        <td>{{ item.item_name }}</td>
+                        <td class="text-end font-monospace">{{ "{:,.2f}".format(item.amount_hkd) if item.amount_hkd else '-' }}</td>
+                        <td class="text-end font-monospace">{{ "{:,.2f}".format(item.amount_usd) if item.amount_usd else '-' }}</td>
+                        <td class="text-end font-monospace">{{ "{:,.2f}".format(item.amount_other) if item.amount_other else '-' }}</td>
+                        <td class="text-end font-monospace">{{ "{:,.2f}".format(item.amount_total) if item.amount_total else '-' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

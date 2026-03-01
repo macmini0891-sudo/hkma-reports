@@ -1,0 +1,848 @@
+{% extends "base.html" %}
+
+{% block title %}MA(BS)1 Excel View - {{ report.institution.institution_code }} - HKMA Regulatory Reporting{% endblock %}
+
+{% block content %}
+<!-- Report Header -->
+<div class="row mb-3">
+    <div class="col-md-8">
+        <h1 class="display-6 fw-bold">
+            <i class="bi bi-grid-3x3"></i> MA(BS)1 Return Form
+        </h1>
+        <p class="mb-1">
+            <strong>Institution:</strong> {{ report.institution.name }} ({{ report.institution.institution_code }})
+        </p>
+        <p class="mb-1">
+            <strong>Report Date:</strong> {{ report.report_date.strftime('%Y-%m-%d') }}
+        </p>
+        <p class="mb-0">
+            <strong>Status:</strong>
+            {% if report.status == 'draft' %}
+            <span class="badge bg-warning text-dark">DRAFT - Double-click cells to edit</span>
+            {% else %}
+            <span class="badge bg-success">SUBMITTED - Read Only</span>
+            {% endif %}
+        </p>
+    </div>
+    <div class="col-md-4 text-end">
+        <a href="{{ url_for('reports.view_report', id=report.id) }}" class="btn btn-outline-secondary mb-2">
+            <i class="bi bi-arrow-left"></i> Standard View
+        </a>
+        <a href="{{ url_for('reports.export_excel', id=report.id) }}" class="btn btn-outline-success mb-2">
+            <i class="bi bi-download"></i> Export Excel
+        </a>
+        {% if report.status == 'draft' %}
+        <button type="button" class="btn btn-outline-danger btn-sm" onclick="resetAggregation()">
+            <i class="bi bi-trash"></i> Clear All Data
+        </button>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Instructions -->
+<div class="alert alert-info alert-dismissible fade show" role="alert">
+    <i class="bi bi-info-circle"></i> <strong>How to use:</strong>
+    <ul class="mb-0">
+        <li><strong>Double-click</strong> any amount cell to edit inline</li>
+        <li><strong>Right-click</strong> on any cell for context menu (Drill-down, View formula, etc.)</li>
+        <li>Press <strong>Enter</strong> to save, <strong>Escape</strong> to cancel</li>
+    </ul>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+
+<!-- Excel-like Grid -->
+<div class="card">
+    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-table"></i> MA(BS)1 Return - Return of Assets and Liabilities</span>
+        <span class="small">HK$'000</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="excel-grid-container" style="overflow-x: auto;">
+            <table class="table table-bordered table-sm excel-grid mb-0" id="mabs1Grid">
+                <thead class="table-dark">
+                    <tr>
+                        <th style="width: 50px; min-width: 50px;">Item</th>
+                        <th style="width: 350px; min-width: 350px;">Description</th>
+                        <th style="width: 120px; min-width: 120px;">HK$'000</th>
+                        <th style="width: 120px; min-width: 120px;">US$'000</th>
+                        <th style="width: 120px; min-width: 120px;">Other</th>
+                        <th style="width: 120px; min-width: 120px;">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- PART I: LIABILITIES -->
+                    <tr class="table-secondary">
+                        <td colspan="6" class="fw-bold text-center">PART I: LIABILITIES</td>
+                    </tr>
+                    
+                    <!-- Item 1: Capital and reserves -->
+                    <tr class="section-header">
+                        <td class="fw-bold">1</td>
+                        <td colspan="5" class="fw-bold">Capital and reserves</td>
+                    </tr>
+                    {{ render_excel_row('1.1', 'Paid-up capital', all_items, report) }}
+                    {{ render_excel_row('1.2', 'Reserves', all_items, report) }}
+                    {{ render_excel_row('1.3', 'Current profit/loss', all_items, report) }}
+                    {{ render_calculated_row('1.4', 'Total', all_items, report) }}
+                    
+                    <!-- Item 2 -->
+                    {{ render_excel_row('2', 'Qualifying capital instruments', all_items, report) }}
+                    
+                    <!-- Item 3 -->
+                    {{ render_excel_row('3', 'Other capital-type instruments', all_items, report) }}
+                    
+                    <!-- Item 4 -->
+                    {{ render_excel_row('4', 'Notes in circulation', all_items, report) }}
+                    
+                    <!-- Item 5: Due to Exchange Fund -->
+                    <tr class="section-header">
+                        <td class="fw-bold">5</td>
+                        <td colspan="5" class="fw-bold">Due to Exchange Fund</td>
+                    </tr>
+                    {{ render_excel_row('5a', 'Repayable or callable within 1 month', all_items, report, indent=True) }}
+                    {{ render_excel_row('5b', 'Between 1 and 3 months', all_items, report, indent=True) }}
+                    {{ render_excel_row('5c', 'Later than 3 months', all_items, report, indent=True) }}
+                    {{ render_calculated_row('5d', 'Total', all_items, report, indent=True) }}
+                    
+                    <!-- Item 6: Deposits from customers -->
+                    <tr class="section-header">
+                        <td class="fw-bold">6</td>
+                        <td colspan="5" class="fw-bold">Deposits from customers</td>
+                    </tr>
+                    {{ render_excel_row('6.1a', 'Demand deposits - Interest bearing', all_items, report, indent=True) }}
+                    {{ render_excel_row('6.1b', 'Demand deposits - Non-interest bearing', all_items, report, indent=True) }}
+                    {{ render_calculated_row('6.1c', 'Demand deposits - Total', all_items, report, indent=True) }}
+                    {{ render_excel_row('6.2', 'Savings deposits', all_items, report, indent=True) }}
+                    {{ render_excel_row('6.3a', 'Time deposits - Within 7 days', all_items, report, indent=True) }}
+                    {{ render_excel_row('6.3b', 'Time deposits - 8 days to 1 month', all_items, report, indent=True) }}
+                    {{ render_excel_row('6.3c', 'Time deposits - 1 to 3 months', all_items, report, indent=True) }}
+                    {{ render_excel_row('6.3d', 'Time deposits - Later than 3 months', all_items, report, indent=True) }}
+                    {{ render_calculated_row('6.3e', 'Time deposits - Total', all_items, report, indent=True) }}
+                    {{ render_calculated_row('6.4', 'Total deposits from customers', all_items, report) }}
+                    
+                    <!-- Item 7: Amount payable under repos -->
+                    <tr class="section-header">
+                        <td class="fw-bold">7</td>
+                        <td colspan="5" class="fw-bold">Amount payable under repos</td>
+                    </tr>
+                    {{ render_excel_row('7.1', 'Authorized institutions in Hong Kong', all_items, report, indent=True) }}
+                    {{ render_excel_row('7.2', 'Banks outside Hong Kong', all_items, report, indent=True) }}
+                    {{ render_excel_row('7.3', 'Non-bank customers', all_items, report, indent=True) }}
+                    {{ render_calculated_row('7.4', 'Total', all_items, report, indent=True) }}
+                    
+                    <!-- Item 8: Due to banks -->
+                    <tr class="section-header">
+                        <td class="fw-bold">8</td>
+                        <td colspan="5" class="fw-bold">Due to banks</td>
+                    </tr>
+                    {{ render_bank_section('8.1', 'Connected authorized institutions in Hong Kong', all_items, report) }}
+                    {{ render_bank_section('8.2', 'Other authorized institutions in Hong Kong', all_items, report) }}
+                    {{ render_bank_section('8.3', 'Overseas offices', all_items, report) }}
+                    {{ render_bank_section('8.4', 'Other banks outside Hong Kong', all_items, report) }}
+                    {{ render_calculated_row('8.5', 'Total balances due to banks', all_items, report) }}
+                    
+                    <!-- Item 9: Negotiable debt instruments issued -->
+                    <tr class="section-header">
+                        <td class="fw-bold">9</td>
+                        <td colspan="5" class="fw-bold">Negotiable debt instruments issued</td>
+                    </tr>
+                    <tr class="subsection-header">
+                        <td></td>
+                        <td colspan="5" class="fst-italic">Certificates of deposit issued</td>
+                    </tr>
+                    {{ render_excel_row('9.1a', 'Due within 1 month', all_items, report, indent=True) }}
+                    {{ render_excel_row('9.1b', 'Between 1 and 3 months', all_items, report, indent=True) }}
+                    {{ render_excel_row('9.1c', 'Between 3 months and 1 year', all_items, report, indent=True) }}
+                    {{ render_excel_row('9.1d', 'Later than 1 year', all_items, report, indent=True) }}
+                    {{ render_calculated_row('9.1e', 'Total liabilities on NCDs', all_items, report, indent=True) }}
+                    <tr class="subsection-header">
+                        <td></td>
+                        <td colspan="5" class="fst-italic">Other negotiable debt instruments issued</td>
+                    </tr>
+                    {{ render_excel_row('9.2a', 'Due within 1 month', all_items, report, indent=True) }}
+                    {{ render_excel_row('9.2b', 'Between 1 and 3 months', all_items, report, indent=True) }}
+                    {{ render_excel_row('9.2c', 'Later than 3 months', all_items, report, indent=True) }}
+                    {{ render_calculated_row('9.2d', 'Total other negotiable debt instruments', all_items, report, indent=True) }}
+                    {{ render_calculated_row('9.3', 'Total negotiable debt instruments issued', all_items, report) }}
+                    
+                    <!-- Item 10: Other liabilities -->
+                    <tr class="section-header">
+                        <td class="fw-bold">10</td>
+                        <td colspan="5" class="fw-bold">Other liabilities</td>
+                    </tr>
+                    {{ render_excel_row('10.1', 'Accrued interest payable', all_items, report, indent=True) }}
+                    {{ render_excel_row('10.2', 'Suspense items', all_items, report, indent=True) }}
+                    {{ render_excel_row('10.3', 'Others', all_items, report, indent=True) }}
+                    {{ render_calculated_row('10.4', 'Total other liabilities', all_items, report, indent=True) }}
+                    
+                    <!-- Item 11: Total Liabilities -->
+                    {{ render_grand_total_row('11', 'TOTAL LIABILITIES', all_items, report) }}
+                    
+                    <!-- PART II: ASSETS -->
+                    <tr class="table-secondary">
+                        <td colspan="6" class="fw-bold text-center">PART II: ASSETS</td>
+                    </tr>
+                    
+                    <!-- Item 12 -->
+                    {{ render_excel_row('12', 'Cash', all_items, report) }}
+                    
+                    <!-- Item 13 -->
+                    {{ render_excel_row('13', 'Government certificate of indebtedness for notes issued', all_items, report) }}
+                    
+                    <!-- Item 14: Due from Exchange Fund -->
+                    <tr class="section-header">
+                        <td class="fw-bold">14</td>
+                        <td colspan="5" class="fw-bold">Due from Exchange Fund</td>
+                    </tr>
+                    {{ render_excel_row('14a', 'Repayable or callable within 1 month', all_items, report, indent=True) }}
+                    {{ render_excel_row('14b', 'Between 1 and 3 months', all_items, report, indent=True) }}
+                    {{ render_excel_row('14c', 'Later than 3 months', all_items, report, indent=True) }}
+                    {{ render_calculated_row('14d', 'Total', all_items, report, indent=True) }}
+                    
+                    <!-- Item 15: Loans and advances -->
+                    <tr class="section-header">
+                        <td class="fw-bold">15</td>
+                        <td colspan="5" class="fw-bold">Loans and advances to customers</td>
+                    </tr>
+                    {{ render_excel_row('15.1', 'To finance imports to/exports from Hong Kong', all_items, report, indent=True) }}
+                    {{ render_excel_row('15.2', 'To finance merchandising trade', all_items, report, indent=True) }}
+                    {{ render_excel_row('15.3', 'Other loans for use in Hong Kong', all_items, report, indent=True) }}
+                    {{ render_excel_row('15.4', 'Other loans for use outside Hong Kong', all_items, report, indent=True) }}
+                    {{ render_excel_row('15.5', 'Unknown place of use, customer in Hong Kong', all_items, report, indent=True) }}
+                    {{ render_excel_row('15.6', 'Unknown place of use, customer outside Hong Kong', all_items, report, indent=True) }}
+                    <tr class="subsection-header">
+                        <td></td>
+                        <td colspan="5" class="fst-italic">By remaining maturity</td>
+                    </tr>
+                    {{ render_excel_row('15.7a', 'Overdrafts', all_items, report, indent=True) }}
+                    {{ render_excel_row('15.7b', 'Other loans repayable on demand', all_items, report, indent=True) }}
+                    {{ render_excel_row('15.7c', 'Due within 1 month', all_items, report, indent=True) }}
+                    {{ render_excel_row('15.7d', 'Between 1 and 3 months', all_items, report, indent=True) }}
+                    {{ render_excel_row('15.7e', 'Between 3 months and 1 year', all_items, report, indent=True) }}
+                    {{ render_excel_row('15.7f', 'Later than 1 year', all_items, report, indent=True) }}
+                    {{ render_calculated_row('15.7g', 'Total loans and advances to customers', all_items, report) }}
+                    
+                    <!-- Item 16: Reverse repos -->
+                    <tr class="section-header">
+                        <td class="fw-bold">16</td>
+                        <td colspan="5" class="fw-bold">Amount receivable under reverse repos</td>
+                    </tr>
+                    {{ render_excel_row('16.1', 'Authorized institutions in Hong Kong', all_items, report, indent=True) }}
+                    {{ render_excel_row('16.2', 'Banks outside Hong Kong', all_items, report, indent=True) }}
+                    {{ render_excel_row('16.3', 'Non-bank customers', all_items, report, indent=True) }}
+                    {{ render_calculated_row('16.4', 'Total', all_items, report, indent=True) }}
+                    
+                    <!-- Item 17: Due from banks -->
+                    <tr class="section-header">
+                        <td class="fw-bold">17</td>
+                        <td colspan="5" class="fw-bold">Due from banks</td>
+                    </tr>
+                    {{ render_bank_section('17.1', 'Connected authorized institutions in Hong Kong', all_items, report) }}
+                    {{ render_bank_section('17.2', 'Other authorized institutions in Hong Kong', all_items, report) }}
+                    {{ render_bank_section('17.3', 'Overseas offices', all_items, report) }}
+                    {{ render_bank_section('17.4', 'Other banks outside Hong Kong', all_items, report) }}
+                    {{ render_calculated_row('17.5', 'Total balances due from banks', all_items, report) }}
+                    
+                    <!-- Item 18: NCDs held -->
+                    <tr class="section-header">
+                        <td class="fw-bold">18</td>
+                        <td colspan="5" class="fw-bold">Negotiable certificates of deposit held</td>
+                    </tr>
+                    {{ render_excel_row('18.1', 'Issued by licensed banks in Hong Kong', all_items, report, indent=True) }}
+                    {{ render_excel_row('18.2', 'Issued by restricted licence banks in Hong Kong', all_items, report, indent=True) }}
+                    {{ render_excel_row('18.3', 'Issued by deposit-taking companies in Hong Kong', all_items, report, indent=True) }}
+                    <tr class="subsection-header">
+                        <td></td>
+                        <td colspan="5" class="fst-italic">Issued by authorized institutions in Hong Kong - by remaining maturity</td>
+                    </tr>
+                    {{ render_excel_row('18.4a', 'Due within 1 month', all_items, report, indent=True) }}
+                    {{ render_excel_row('18.4b', 'Between 1 and 3 months', all_items, report, indent=True) }}
+                    {{ render_excel_row('18.4c', 'Between 3 months and 1 year', all_items, report, indent=True) }}
+                    {{ render_excel_row('18.4d', 'Later than 1 year', all_items, report, indent=True) }}
+                    {{ render_calculated_row('18.4e', 'Total', all_items, report, indent=True) }}
+                    <tr class="subsection-header">
+                        <td></td>
+                        <td colspan="5" class="fst-italic">Issued by banks outside Hong Kong - by remaining maturity</td>
+                    </tr>
+                    {{ render_excel_row('18.5a', 'Due within 1 month', all_items, report, indent=True) }}
+                    {{ render_excel_row('18.5b', 'Between 1 and 3 months', all_items, report, indent=True) }}
+                    {{ render_excel_row('18.5c', 'Between 3 months and 1 year', all_items, report, indent=True) }}
+                    {{ render_excel_row('18.5d', 'Later than 1 year', all_items, report, indent=True) }}
+                    {{ render_calculated_row('18.5e', 'Total', all_items, report, indent=True) }}
+                    {{ render_calculated_row('18.6', 'Total negotiable certificates of deposit held', all_items, report) }}
+                    
+                    <!-- Item 19: Other debt instruments -->
+                    <tr class="section-header">
+                        <td class="fw-bold">19</td>
+                        <td colspan="5" class="fw-bold">All negotiable debt instruments held, other than NCDs</td>
+                    </tr>
+                    {{ render_excel_row('19.1a', 'Floating rate notes - issued by AIs in HK', all_items, report, indent=True) }}
+                    {{ render_excel_row('19.1b', 'Floating rate notes - issued by non-bank in HK', all_items, report, indent=True) }}
+                    {{ render_excel_row('19.1c', 'Floating rate notes - issued by banks outside HK', all_items, report, indent=True) }}
+                    {{ render_excel_row('19.1d', 'Floating rate notes - issued by non-bank outside HK', all_items, report, indent=True) }}
+                    {{ render_calculated_row('19.1e', 'Total floating rate notes held', all_items, report, indent=True) }}
+                    {{ render_excel_row('19.2a1', 'Acceptance/bills by banks - exports from HK', all_items, report, indent=True) }}
+                    {{ render_excel_row('19.2a2', 'Acceptance/bills by banks - others', all_items, report, indent=True) }}
+                    {{ render_excel_row('19.2b1', 'Acceptance/bills by non-banks - exports from HK', all_items, report, indent=True) }}
+                    {{ render_excel_row('19.2b2', 'Acceptance/bills by non-banks - others', all_items, report, indent=True) }}
+                    {{ render_calculated_row('19.2c', 'Total acceptance and bills', all_items, report, indent=True) }}
+                    {{ render_excel_row('19.3a', 'Commercial paper - issued in Hong Kong', all_items, report, indent=True) }}
+                    {{ render_excel_row('19.3b', 'Commercial paper - issued outside Hong Kong', all_items, report, indent=True) }}
+                    {{ render_calculated_row('19.3c', 'Total commercial paper', all_items, report, indent=True) }}
+                    {{ render_excel_row('19.4a', 'Government bills/notes/bonds - issued in HK', all_items, report, indent=True) }}
+                    {{ render_excel_row('19.4b', 'Government bills/notes/bonds - issued outside HK', all_items, report, indent=True) }}
+                    {{ render_calculated_row('19.4c', 'Total government securities', all_items, report, indent=True) }}
+                    {{ render_excel_row('19.5a', 'Other debt instruments - issued in HK', all_items, report, indent=True) }}
+                    {{ render_excel_row('19.5b', 'Other debt instruments - issued outside HK', all_items, report, indent=True) }}
+                    {{ render_calculated_row('19.5c', 'Total other debt instruments', all_items, report, indent=True) }}
+                    <tr class="subsection-header">
+                        <td></td>
+                        <td colspan="5" class="fst-italic">By remaining maturity</td>
+                    </tr>
+                    {{ render_excel_row('19.6a', 'Due within 1 month', all_items, report, indent=True) }}
+                    {{ render_excel_row('19.6b', 'Between 1 and 3 months', all_items, report, indent=True) }}
+                    {{ render_excel_row('19.6c', 'Later than 3 months', all_items, report, indent=True) }}
+                    {{ render_calculated_row('19.6d', 'Total by remaining maturity', all_items, report) }}
+                    
+                    <!-- Item 20: Investments -->
+                    <tr class="section-header">
+                        <td class="fw-bold">20</td>
+                        <td colspan="5" class="fw-bold">Investments</td>
+                    </tr>
+                    {{ render_excel_row('20.1a', 'Shareholdings - Listed', all_items, report, indent=True) }}
+                    {{ render_excel_row('20.1b', 'Shareholdings - Unlisted', all_items, report, indent=True) }}
+                    {{ render_calculated_row('20.1c', 'Total shareholdings', all_items, report, indent=True) }}
+                    {{ render_excel_row('20.2', 'Other investments', all_items, report, indent=True) }}
+                    {{ render_calculated_row('20.3', 'Total investments', all_items, report) }}
+                    
+                    <!-- Item 21: Land and buildings -->
+                    <tr class="section-header">
+                        <td class="fw-bold">21</td>
+                        <td colspan="5" class="fw-bold">Interests in land and buildings</td>
+                    </tr>
+                    {{ render_excel_row('21.1', 'Bank premises', all_items, report, indent=True) }}
+                    {{ render_excel_row('21.2', 'Other interests in land and buildings', all_items, report, indent=True) }}
+                    {{ render_calculated_row('21.3', 'Total', all_items, report, indent=True) }}
+                    
+                    <!-- Item 22: Other assets -->
+                    <tr class="section-header">
+                        <td class="fw-bold">22</td>
+                        <td colspan="5" class="fw-bold">Other assets</td>
+                    </tr>
+                    {{ render_excel_row('22.1', 'Accrued interest receivable', all_items, report, indent=True) }}
+                    {{ render_excel_row('22.2', 'Fixed assets', all_items, report, indent=True) }}
+                    {{ render_excel_row('22.3', 'Suspense items', all_items, report, indent=True) }}
+                    {{ render_excel_row('22.4', 'Others', all_items, report, indent=True) }}
+                    {{ render_calculated_row('22.5', 'Total other assets', all_items, report, indent=True) }}
+                    
+                    <!-- Item 23: Total Assets -->
+                    {{ render_grand_total_row('23', 'TOTAL ASSETS', all_items, report) }}
+                    
+                    <!-- Item 24: Provisions -->
+                    {{ render_excel_row('24', 'Less: Provisions', all_items, report) }}
+                    
+                    <!-- Item 25: Total Assets less Provisions -->
+                    {{ render_grand_total_row('25', 'TOTAL ASSETS LESS PROVISIONS', all_items, report) }}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Context Menu (Hidden by default) -->
+<div id="contextMenu" class="dropdown-menu" style="position: absolute; display: none; z-index: 1000;">
+    <a class="dropdown-item" href="#" id="menuDrillDown">
+        <i class="bi bi-search"></i> Drill Down
+    </a>
+    <a class="dropdown-item" href="#" id="menuAdjust" style="display: none;">
+        <i class="bi bi-pencil"></i> Adjust Value
+    </a>
+    <a class="dropdown-item" href="#" id="menuViewFormula">
+        <i class="bi bi-calculator"></i> View Formula
+    </a>
+    <div class="dropdown-divider"></div>
+    <a class="dropdown-item" href="#" id="menuViewHistory">
+        <i class="bi bi-clock-history"></i> View Adjustment History
+    </a>
+</div>
+
+<!-- Formula Modal -->
+<div class="modal fade" id="formulaModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Formula</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="formulaContent">
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Excel-like Grid Styling */
+.excel-grid {
+    font-size: 0.9rem;
+    border-collapse: collapse;
+}
+
+.excel-grid th {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background-color: #212529;
+    color: white;
+    font-weight: 600;
+    text-align: center;
+    border: 1px solid #454d55;
+    padding: 8px;
+}
+
+.excel-grid td {
+    border: 1px solid #dee2e6;
+    padding: 4px 8px;
+    vertical-align: middle;
+}
+
+/* Section Headers */
+.section-header {
+    background-color: #e9ecef;
+}
+
+.section-header td {
+    font-weight: 600;
+    border-top: 2px solid #adb5bd;
+}
+
+.subsection-header {
+    background-color: #f8f9fa;
+}
+
+.subsection-header td {
+    font-style: italic;
+    color: #6c757d;
+}
+
+/* Item Code Styling */
+.item-code {
+    font-family: 'Courier New', monospace;
+    font-weight: 600;
+    text-align: center;
+}
+
+/* Amount Cells */
+.amount-cell {
+    text-align: right;
+    font-family: 'Courier New', monospace;
+    cursor: pointer;
+    user-select: none;
+}
+
+.amount-cell:hover {
+    background-color: #e3f2fd;
+}
+
+.amount-cell.editable:hover {
+    background-color: #fff3cd;
+}
+
+/* Editable Cell Input */
+.cell-input {
+    width: 100%;
+    border: 2px solid #007bff;
+    padding: 2px 4px;
+    font-family: 'Courier New', monospace;
+    text-align: right;
+    outline: none;
+}
+
+/* Calculated Rows */
+.calculated-row {
+    background-color: #f8f9fa;
+}
+
+.calculated-row .amount-cell {
+    background-color: #e9ecef;
+    font-weight: 600;
+}
+
+/* Grand Total */
+.grand-total-row {
+    background-color: #212529 !important;
+    color: white;
+}
+
+.grand-total-row td {
+    font-weight: 700;
+    border-top: 3px solid #000;
+}
+
+.grand-total-row .amount-cell {
+    color: white;
+    background-color: #212529;
+}
+
+/* Indentation */
+.indent-1 {
+    padding-left: 2rem !important;
+}
+
+/* Context Menu */
+#contextMenu {
+    min-width: 200px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+}
+
+#contextMenu .dropdown-item {
+    padding: 8px 16px;
+}
+
+#contextMenu .dropdown-item:hover {
+    background-color: #e9ecef;
+}
+
+/* Highlight on hover for rows */
+.excel-grid tbody tr:hover {
+    background-color: #f5f5f5;
+}
+
+.excel-grid tbody tr.calculated-row:hover {
+    background-color: #e9ecef;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Global variables
+let currentCell = null;
+let currentItemCode = null;
+let currentCurrency = null;
+
+// Double-click to edit
+document.querySelectorAll('.editable-cell').forEach(cell => {
+    cell.addEventListener('dblclick', function(e) {
+        {% if report.status != 'draft' %}
+        alert('This report has been submitted and cannot be modified.');
+        return;
+        {% endif %}
+        
+        if (this.dataset.calculated === 'true') {
+            alert('This is a calculated total and cannot be edited directly. Please edit the component items.');
+            return;
+        }
+        
+        startEdit(this);
+    });
+});
+
+function startEditFromContextMenu(itemCode, currency) {
+    // Find the cell to edit
+    const cell = document.querySelector(`.amount-cell[data-item-code="${itemCode}"][data-currency="${currency}"]`);
+    if (cell) {
+        startEdit(cell);
+    }
+    // Hide menu
+    document.getElementById('contextMenu').style.display = 'none';
+}
+
+// Right-click context menu
+document.querySelectorAll('.amount-cell').forEach(cell => {
+    cell.addEventListener('contextmenu', function(e) {
+        e.preventDefault();
+        showContextMenu(e, this);
+    });
+});
+
+// Hide context menu on click elsewhere
+document.addEventListener('click', function() {
+    document.getElementById('contextMenu').style.display = 'none';
+});
+
+function startEdit(cell) {
+    if (currentCell) {
+        cancelEdit();
+    }
+    
+    currentCell = cell;
+    const currentValue = cell.textContent.trim().replace(/,/g, '');
+    const itemCode = cell.dataset.itemCode;
+    const currency = cell.dataset.currency;
+    
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'cell-input';
+    input.value = currentValue === '-' ? '' : currentValue;
+    
+    cell.innerHTML = '';
+    cell.appendChild(input);
+    input.focus();
+    input.select();
+    
+    // Save on Enter
+    input.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            saveEdit(itemCode, currency, input.value);
+        } else if (e.key === 'Escape') {
+            cancelEdit();
+        }
+    });
+    
+    // Save on blur
+    input.addEventListener('blur', function() {
+        saveEdit(itemCode, currency, input.value);
+    });
+}
+
+function cancelEdit() {
+    if (!currentCell) return;
+    
+    // Restore original value
+    location.reload(); // Simple approach - reload to restore
+}
+
+function saveEdit(itemCode, currency, value) {
+    const numValue = parseFloat(value.replace(/,/g, '')) || 0;
+    
+    fetch(`/reports/{{ report.id }}/cell/${itemCode}/${currency}`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCsrfToken()
+        },
+        body: JSON.stringify({ value: numValue })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload(); // Reload to show updated totals
+        } else {
+            alert('Error: ' + data.message);
+            location.reload();
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        location.reload();
+    });
+}
+
+function showContextMenu(e, cell) {
+    const menu = document.getElementById('contextMenu');
+    
+    // Find the parent row and get item data
+    const row = cell.closest('tr');
+    const amountCell = row.querySelector('.amount-cell[data-item-code]');
+    
+    if (!amountCell) {
+        // This row doesn't have amount cells (like section headers)
+        menu.style.display = 'none';
+        return;
+    }
+    
+    const itemCode = amountCell.dataset.itemCode;
+    const isCalculated = amountCell.dataset.calculated === 'true';
+    
+    // Determine which currency column was clicked (or default to 'total')
+    let currency = 'total';
+    if (cell.dataset.currency) {
+        currency = cell.dataset.currency;
+    } else if (cell.cellIndex === 2) {
+        currency = 'hkd';
+    } else if (cell.cellIndex === 3) {
+        currency = 'usd';
+    } else if (cell.cellIndex === 4) {
+        currency = 'other';
+    } else if (cell.cellIndex === 5) {
+        currency = 'total';
+    }
+    
+    currentItemCode = itemCode;
+    currentCurrency = currency;
+    
+    // Position menu
+    menu.style.display = 'block';
+    menu.style.left = e.pageX + 'px';
+    menu.style.top = e.pageY + 'px';
+    
+    // Configure menu items
+    const drillDownItem = document.getElementById('menuDrillDown');
+    const adjustItem = document.getElementById('menuAdjust');
+    const formulaItem = document.getElementById('menuViewFormula');
+    
+    // Drill Down / View Formula
+    if (isCalculated) {
+        drillDownItem.innerHTML = '<i class="bi bi-calculator"></i> View Formula';
+        drillDownItem.onclick = () => showFormula(itemCode);
+    } else {
+        drillDownItem.innerHTML = '<i class="bi bi-search"></i> Drill Down';
+        drillDownItem.onclick = () => drillDown(itemCode, currency);
+    }
+    
+    // Adjust option - only show for editable cells in draft mode
+    {% if report.status == 'draft' %}
+    if (!isCalculated && currency !== 'total') {
+        adjustItem.style.display = 'block';
+        adjustItem.onclick = () => startEditFromContextMenu(itemCode, currency);
+    } else {
+        adjustItem.style.display = 'none';
+    }
+    {% else %}
+    adjustItem.style.display = 'none';
+    {% endif %}
+    
+    formulaItem.onclick = () => showFormula(itemCode);
+    document.getElementById('menuViewHistory').onclick = () => viewHistory(itemCode);
+}
+
+function drillDown(itemCode, currency) {
+    window.open(`/reports/drill-down/{{ report.id }}/${itemCode}/${currency}`, '_blank');
+}
+
+function showFormula(itemCode) {
+    fetch(`/reports/api/cell-metadata/{{ report.id }}/${itemCode}`)
+    .then(response => response.json())
+    .then(data => {
+        let content = '';
+        if (data.error) {
+            content = '<p>No formula information available.</p>';
+        } else {
+            content = `
+                <p><strong>Item:</strong> ${itemCode}</p>
+                <p><strong>Description:</strong> ${data.description || 'N/A'}</p>
+                <hr>
+                <p><strong>Formula:</strong></p>
+                <p>${data.formula || 'Sum of component items'}</p>
+                ${data.components ? `<p><strong>Components:</strong> ${data.components.join(', ')}</p>` : ''}
+            `;
+        }
+        document.getElementById('formulaContent').innerHTML = content;
+        new bootstrap.Modal(document.getElementById('formulaModal')).show();
+    });
+}
+
+function viewHistory(itemCode) {
+    window.open(`/reports/{{ report.id }}/adjustments`, '_blank');
+}
+
+function getCsrfToken() {
+    return document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+}
+
+function resetAggregation() {
+    if (confirm('Are you sure you want to clear all aggregation results? Source data will be preserved.')) {
+        fetch(`/reports/{{ report.id }}/reset-aggregation`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCsrfToken()
+            }
+        })
+        .then(response => {
+            if (response.ok) {
+                location.reload();
+            } else {
+                alert('Error: ' + response.statusText);
+            }
+        })
+        .catch(error => {
+            alert('Error: ' + error);
+        });
+    }
+}
+</script>
+{% endblock %}
+
+{% macro render_excel_row(code, name, all_items, report, indent=False) %}
+{% set item = all_items.get(code) %}
+{% if item %}
+{% set is_calculated = item.is_calculated %}
+<tr class="{{ 'calculated-row' if is_calculated else '' }}">
+    <td class="item-code">{{ code }}</td>
+    <td class="{{ 'indent-1' if indent }}">{{ name }}</td>
+    <td class="amount-cell editable-cell" 
+        data-item-code="{{ code }}" 
+        data-currency="hkd"
+        data-calculated="{{ 'true' if is_calculated else 'false' }}">
+        {{ "{:,.2f}".format(item.amount_hkd) if item.amount_hkd else '-' }}
+    </td>
+    <td class="amount-cell editable-cell" 
+        data-item-code="{{ code }}" 
+        data-currency="usd"
+        data-calculated="{{ 'true' if is_calculated else 'false' }}">
+        {{ "{:,.2f}".format(item.amount_usd) if item.amount_usd else '-' }}
+    </td>
+    <td class="amount-cell editable-cell" 
+        data-item-code="{{ code }}" 
+        data-currency="other"
+        data-calculated="{{ 'true' if is_calculated else 'false' }}">
+        {{ "{:,.2f}".format(item.amount_other) if item.amount_other else '-' }}
+    </td>
+    <td class="amount-cell" 
+        data-item-code="{{ code }}" 
+        data-currency="total"
+        data-calculated="true">
+        {{ "{:,.2f}".format(item.amount_total) if item.amount_total else '-' }}
+    </td>
+</tr>
+{% endif %}
+{% endmacro %}
+
+{% macro render_calculated_row(code, name, all_items, report, indent=False) %}
+{% set item = all_items.get(code) %}
+{% if item %}
+<tr class="calculated-row">
+    <td class="item-code">{{ code }}</td>
+    <td class="fw-bold {{ 'indent-1' if indent }}">{{ name }}</td>
+    <td class="amount-cell" data-item-code="{{ code }}" data-currency="hkd" data-calculated="true">
+        {{ "{:,.2f}".format(item.get_calculated_value('hkd')) if item.get_calculated_value('hkd') else '-' }}
+    </td>
+    <td class="amount-cell" data-item-code="{{ code }}" data-currency="usd" data-calculated="true">
+        {{ "{:,.2f}".format(item.get_calculated_value('usd')) if item.get_calculated_value('usd') else '-' }}
+    </td>
+    <td class="amount-cell" data-item-code="{{ code }}" data-currency="other" data-calculated="true">
+        {{ "{:,.2f}".format(item.get_calculated_value('other')) if item.get_calculated_value('other') else '-' }}
+    </td>
+    <td class="amount-cell" data-item-code="{{ code }}" data-currency="total" data-calculated="true">
+        {{ "{:,.2f}".format(item.get_calculated_value('total')) if item.get_calculated_value('total') else '-' }}
+    </td>
+</tr>
+{% endif %}
+{% endmacro %}
+
+{% macro render_bank_section(prefix, label, all_items, report) %}
+<tr class="subsection-header">
+    <td></td>
+    <td colspan="5" class="fst-italic">{{ label }}</td>
+</tr>
+{{ render_excel_row(prefix ~ 'a', 'Payable on demand and money at call', all_items, report, indent=True) }}
+{{ render_excel_row(prefix ~ 'b', 'Repayable or callable within 1 month', all_items, report, indent=True) }}
+{{ render_excel_row(prefix ~ 'c', 'Between 1 and 3 months', all_items, report, indent=True) }}
+{{ render_excel_row(prefix ~ 'd', 'Later than 3 months', all_items, report, indent=True) }}
+{{ render_calculated_row(prefix ~ 'e', 'Total', all_items, report, indent=True) }}
+{% endmacro %}
+
+{% macro render_grand_total_row(code, name, all_items, report) %}
+{% set item = all_items.get(code) %}
+{% if item %}
+<tr class="grand-total-row">
+    <td class="item-code">{{ code }}</td>
+    <td>{{ name }}</td>
+    <td class="amount-cell" data-item-code="{{ code }}" data-currency="hkd" data-calculated="true">
+        {{ "{:,.2f}".format(item.get_calculated_value('hkd')) if item.get_calculated_value('hkd') else '-' }}
+    </td>
+    <td class="amount-cell" data-item-code="{{ code }}" data-currency="usd" data-calculated="true">
+        {{ "{:,.2f}".format(item.get_calculated_value('usd')) if item.get_calculated_value('usd') else '-' }}
+    </td>
+    <td class="amount-cell" data-item-code="{{ code }}" data-currency="other" data-calculated="true">
+        {{ "{:,.2f}".format(item.get_calculated_value('other')) if item.get_calculated_value('other') else '-' }}
+    </td>
+    <td class="amount-cell" data-item-code="{{ code }}" data-currency="total" data-calculated="true">
+        {{ "{:,.2f}".format(item.get_calculated_value('total')) if item.get_calculated_value('total') else '-' }}
+    </td>
+</tr>
+{% endif %}
+{% endmacro %}

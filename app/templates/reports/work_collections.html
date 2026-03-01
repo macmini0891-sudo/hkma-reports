@@ -1,0 +1,315 @@
+{% extends "reports/spreadsheet_base.html" %}
+
+{% block title %}Work Collections - {{ report.institution.institution_code }} - HKMA Regulatory Reporting{% endblock %}
+
+{% block main_content %}
+<div class="title-bar">
+    <div class="report-title">Work Collections</div>
+    <div class="report-info">
+        <span class="institution-name">{{ report.institution.name }}</span>
+        <span>Report Date: {{ report.report_date.strftime('%Y-%m-%d') }}</span>
+        <span class="report-status status-{{ report.status }}">{{ report.status.upper() }}</span>
+    </div>
+</div>
+
+<div class="grid-container p-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4><i class="bi bi-collection"></i> Work Collections</h4>
+                <a href="{{ url_for('reports.view_report', id=report.id) }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left"></i> Back to Report
+                </a>
+            </div>
+            
+            <p class="text-muted">
+                Work collections store snapshots of aggregated data. You can create multiple collections 
+                to compare results after modifying source data.
+            </p>
+            
+            {% if collections %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Name</th>
+                            <th>Report Type</th>
+                            <th>Description</th>
+                            <th>Source Records</th>
+                            <th>Created</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in collections %}
+                        <tr>
+                            <td><strong>{{ c.name }}</strong></td>
+                            <td><span class="badge bg-info">{{ c.report_type }}</span></td>
+                            <td>{{ c.description or '-' }}</td>
+                            <td>{{ c.source_data_count }}</td>
+                            <td>{{ c.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                            <td>
+                                <span class="badge bg-{{ 'success' if c.status == 'active' else 'secondary' }}">
+                                    {{ c.status }}
+                                </span>
+                            </td>
+                            <td>
+                                <button class="btn btn-sm btn-outline-primary" onclick="viewCollection({{ c.id }})">
+                                    <i class="bi bi-eye"></i> View
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger" onclick="deleteCollection({{ c.id }}, '{{ c.name }}')">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Comparison Section -->
+            <div class="card mt-4" id="compareSection" style="display: none;">
+                <div class="card-header bg-primary text-white">
+                    <i class="bi bi-arrow-left-right"></i> Compare Work Collections
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-5">
+                            <label class="form-label">Collection 1 (Base)</label>
+                            <select class="form-select" id="compareBase">
+                                {% for c in collections %}
+                                <option value="{{ c.id }}">{{ c.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label">Collection 2 (Compare)</label>
+                            <select class="form-select" id="compareTarget">
+                                {% for c in collections %}
+                                <option value="{{ c.id }}" {{ 'selected' if loop.last else '' }}>{{ c.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end">
+                            <button class="btn btn-primary w-100" onclick="compareCollections()">
+                                <i class="bi bi-arrow-left-right"></i> Compare
+                            </button>
+                        </div>
+                    </div>
+                    <div id="comparisonResult"></div>
+                </div>
+            </div>
+            
+            {% if collections|length >= 2 %}
+            <div class="text-center mt-3">
+                <button class="btn btn-outline-primary" onclick="toggleCompare()">
+                    <i class="bi bi-arrow-left-right"></i> Compare Collections
+                </button>
+            </div>
+            {% endif %}
+            
+            {% else %}
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle"></i> No work collections yet. 
+                Right-click on the Workspace and select "Run Aggregation" to create your first collection.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Collection Detail Modal -->
+<div class="modal fade" id="collectionDetailModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="detailModalTitle">Work Collection Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="collectionDetailContent"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+{{ super() }}
+<script>
+function toggleCompare() {
+    const section = document.getElementById('compareSection');
+    section.style.display = section.style.display === 'none' ? 'block' : 'none';
+}
+
+function viewCollection(collectionId) {
+    fetch(`/reports/{{ report.id }}/work-collections/${collectionId}`)
+    .then(response => response.json())
+    .then(data => {
+        document.getElementById('detailModalTitle').textContent = `Work Collection: ${data.collection.name}`;
+        
+        // Group items by type
+        const mainItems = data.data_items.filter(i => i.item_type === 'main_item');
+        const memoItems = data.data_items.filter(i => i.item_type === 'memorandum_item');
+        const countryItems = data.data_items.filter(i => i.item_type === 'country_breakdown');
+        const residencyItems = data.data_items.filter(i => i.item_type === 'residency_breakdown');
+        
+        let content = `
+            <div class="mb-3">
+                <strong>Type:</strong> ${data.collection.report_type}<br>
+                <strong>Description:</strong> ${data.collection.description || 'N/A'}<br>
+                <strong>Created:</strong> ${new Date(data.collection.created_at).toLocaleString()}
+            </div>
+        `;
+        
+        if (mainItems.length > 0) {
+            content += renderItemTable('Main Items (Parts I & II)', mainItems);
+        }
+        if (memoItems.length > 0) {
+            content += renderItemTable('Memorandum Items (Parts III-VIII)', memoItems);
+        }
+        if (countryItems.length > 0) {
+            content += renderItemTable('Country Breakdowns (Part IX)', countryItems);
+        }
+        if (residencyItems.length > 0) {
+            content += renderItemTable('Residency Breakdowns (Part X)', residencyItems);
+        }
+        
+        document.getElementById('collectionDetailContent').innerHTML = content;
+        new bootstrap.Modal(document.getElementById('collectionDetailModal')).show();
+    });
+}
+
+function renderItemTable(title, items) {
+    return `
+        <h6 class="mt-4">${title}</h6>
+        <div class="table-responsive">
+            <table class="table table-sm table-striped">
+                <thead>
+                    <tr>
+                        <th>Item Code</th>
+                        <th>Name</th>
+                        <th class="text-end">HKD</th>
+                        <th class="text-end">USD</th>
+                        <th class="text-end">Other</th>
+                        <th class="text-end">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${items.map(i => `
+                        <tr>
+                            <td><code>${i.item_code}</code></td>
+                            <td>${i.item_name || '-'}</td>
+                            <td class="text-end">${formatNumber(i.amount_hkd)}</td>
+                            <td class="text-end">${formatNumber(i.amount_usd)}</td>
+                            <td class="text-end">${formatNumber(i.amount_other)}</td>
+                            <td class="text-end fw-bold">${formatNumber(i.amount_total)}</td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table>
+        </div>
+    `;
+}
+
+function formatNumber(num) {
+    if (num === null || num === undefined || num === 0) return '-';
+    return num.toLocaleString('en-HK', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function compareCollections() {
+    const baseId = document.getElementById('compareBase').value;
+    const targetId = document.getElementById('compareTarget').value;
+    
+    if (baseId === targetId) {
+        alert('Please select two different collections to compare');
+        return;
+    }
+    
+    Promise.all([
+        fetch(`/reports/{{ report.id }}/work-collections/${baseId}`).then(r => r.json()),
+        fetch(`/reports/{{ report.id }}/work-collections/${targetId}`).then(r => r.json())
+    ]).then(([base, target]) => {
+        const baseItems = Object.fromEntries(base.data_items.map(i => [`${i.item_type}.${i.item_code}`, i]));
+        const targetItems = Object.fromEntries(target.data_items.map(i => [`${i.item_type}.${i.item_code}`, i]));
+        
+        const allKeys = new Set([...Object.keys(baseItems), ...Object.keys(targetItems)]);
+        const differences = [];
+        
+        allKeys.forEach(key => {
+            const b = baseItems[key] || { amount_total: 0 };
+            const t = targetItems[key] || { amount_total: 0 };
+            
+            if (Math.abs((b.amount_total || 0) - (t.amount_total || 0)) > 0.01) {
+                differences.push({
+                    item_code: (baseItems[key] || targetItems[key]).item_code,
+                    item_name: (baseItems[key] || targetItems[key]).item_name,
+                    base_amount: b.amount_total || 0,
+                    target_amount: t.amount_total || 0,
+                    diff: (t.amount_total || 0) - (b.amount_total || 0)
+                });
+            }
+        });
+        
+        let resultHtml = `
+            <h6>Comparison: ${base.collection.name} vs ${target.collection.name}</h6>
+            <p class="text-muted">Showing items with differences</p>
+        `;
+        
+        if (differences.length === 0) {
+            resultHtml += '<div class="alert alert-success">No differences found between the two collections.</div>';
+        } else {
+            resultHtml += `
+                <div class="table-responsive">
+                    <table class="table table-sm table-striped">
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th class="text-end">${base.collection.name}</th>
+                                <th class="text-end">${target.collection.name}</th>
+                                <th class="text-end">Difference</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${differences.map(d => `
+                                <tr>
+                                    <td><code>${d.item_code}</code> ${d.item_name || ''}</td>
+                                    <td class="text-end">${formatNumber(d.base_amount)}</td>
+                                    <td class="text-end">${formatNumber(d.target_amount)}</td>
+                                    <td class="text-end ${d.diff > 0 ? 'text-success' : 'text-danger'}">
+                                        ${d.diff > 0 ? '+' : ''}${formatNumber(d.diff)}
+                                    </td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+        
+        document.getElementById('comparisonResult').innerHTML = resultHtml;
+    });
+}
+
+function deleteCollection(collectionId, name) {
+    if (!confirm(`Delete work collection "${name}"? This cannot be undone.`)) {
+        return;
+    }
+    
+    fetch(`/reports/{{ report.id }}/work-collections/${collectionId}/delete`, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': getCsrfToken() }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('Error: ' + data.message);
+        }
+    });
+}
+</script>
+{% endblock %}

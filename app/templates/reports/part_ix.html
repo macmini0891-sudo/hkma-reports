@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block title %}Part IX - Country Breakdown - {{ report.institution.institution_code }} - HKMA Regulatory Reporting{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb -->
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Dashboard</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('main.reports') }}">Reports</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('reports.view_report', id=report.id) }}">{{ report.report_date.strftime('%Y-%m') }}</a></li>
+        <li class="breadcrumb-item active">Part IX: Country Breakdown</li>
+    </ol>
+</nav>
+
+<!-- Header -->
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h1 class="display-6 fw-bold">
+            <i class="bi bi-table"></i> Part IX: Country Breakdown
+        </h1>
+        <p class="text-muted">
+            Breakdown of liabilities to and claims on banks and non-banks by country/jurisdiction<br>
+            <strong>Institution:</strong> {{ report.institution.name }} | 
+            <strong>Report Date:</strong> {{ report.report_date.strftime('%Y-%m-%d') }}
+        </p>
+    </div>
+    <div class="col-md-4 text-end">
+        <a href="{{ url_for('reports.view_report', id=report.id) }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Report
+        </a>
+    </div>
+</div>
+
+{% for category_code, category_name in categories %}
+<div class="card mb-4">
+    <div class="card-header">
+        <i class="bi bi-globe"></i> {{ category_name }}
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th style="width: 30%">Country/Jurisdiction</th>
+                        <th class="text-end" style="width: 15%">HK$</th>
+                        <th class="text-end" style="width: 15%">US$</th>
+                        <th class="text-end" style="width: 15%">Other Currencies</th>
+                        <th class="text-end" style="width: 15%">Total (HK$ equiv)</th>
+                        <th style="width: 10%"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% set category_items = breakdowns|selectattr("category", "equalto", category_code)|list %}
+                    {% for item in category_items %}
+                    <tr>
+                        <td>{{ item.country.replace('_', ' ').title().replace('All Other', 'All other countries/jurisdictions') }}</td>
+                        <td class="text-end font-monospace">{{ "{:,.2f}".format(item.amount_hkd) if item.amount_hkd else '-' }}</td>
+                        <td class="text-end font-monospace">{{ "{:,.2f}".format(item.amount_usd) if item.amount_usd else '-' }}</td>
+                        <td class="text-end font-monospace">{{ "{:,.2f}".format(item.amount_other) if item.amount_other else '-' }}</td>
+                        <td class="text-end font-monospace fw-bold">{{ "{:,.2f}".format(item.amount_total) if item.amount_total else '-' }}</td>
+                        <td class="text-center">
+                            {% if report.status == 'draft' %}
+                            <a href="{{ url_for('reports.edit_country_breakdown', id=report.id, breakdown_id=item.id) }}" 
+                               class="btn btn-sm btn-outline-primary" title="Edit">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    {% if category_items %}
+                    <tr class="table-primary fw-bold">
+                        <td>Total {{ category_name }}</td>
+                        <td class="text-end font-monospace">{{ "{:,.2f}".format(category_items|sum(attribute='amount_hkd')) }}</td>
+                        <td class="text-end font-monospace">{{ "{:,.2f}".format(category_items|sum(attribute='amount_usd')) }}</td>
+                        <td class="text-end font-monospace">{{ "{:,.2f}".format(category_items|sum(attribute='amount_other')) }}</td>
+                        <td class="text-end font-monospace">{{ "{:,.2f}".format(category_items|sum(attribute='amount_total')) }}</td>
+                        <td></td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+<!-- Instructions -->
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card bg-light">
+            <div class="card-body">
+                <h6><i class="bi bi-info-circle"></i> Part IX Instructions</h6>
+                <ul class="small text-muted mb-0">
+                    <li>Report liabilities to and claims on banks and non-bank customers outside Hong Kong</li>
+                    <li>Countries covered: Mainland China, Japan, United States, United Kingdom, and All other countries/jurisdictions</li>
+                    <li>All amounts should be reported in HK$'000</li>
+                    <li>This part provides the geographical distribution of external positions</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

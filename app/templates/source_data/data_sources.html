@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+
+{% block title %}Data Sources - {{ report.institution.institution_code }} - HKMA Regulatory Reporting{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb -->
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Dashboard</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('main.reports') }}">Reports</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('reports.view_report', id=report.id) }}">{{ report.report_date.strftime('%Y-%m') }}</a></li>
+        <li class="breadcrumb-item active">Data Sources</li>
+    </ol>
+</nav>
+
+<!-- Header -->
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h1 class="display-6 fw-bold">
+            <i class="bi bi-database"></i> Source Data
+        </h1>
+        <p class="text-muted">
+            <strong>Institution:</strong> {{ report.institution.name }} | 
+            <strong>Report Date:</strong> {{ report.report_date.strftime('%Y-%m-%d') }}
+        </p>
+    </div>
+    <div class="col-md-4 text-end">
+        <a href="{{ url_for('source_data.import_data', report_id=report.id) }}" class="btn btn-primary me-2">
+            <i class="bi bi-upload"></i> Import Data
+        </a>
+        <a href="{{ url_for('reports.view_report', id=report.id) }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Report
+        </a>
+    </div>
+</div>
+
+<!-- Data Source Status -->
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-list-check"></i> Source Data Status
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Data Source</th>
+                                <th>Description</th>
+                                <th class="text-center">Records</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><i class="bi bi-people"></i> Counterparties</td>
+                                <td>Banks, customers, and other entities</td>
+                                <td class="text-center font-monospace">{{ stats.counterparties }}</td>
+                                <td>
+                                    {% if stats.counterparties > 0 %}
+                                    <span class="badge bg-success">Populated</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">Empty</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('source_data.counterparties', report_id=report.id) }}" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-eye"></i> View
+                                    </a>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><i class="bi bi-cash-stack"></i> Deposit Accounts</td>
+                                <td>Demand, savings, and time deposits</td>
+                                <td class="text-center font-monospace">{{ stats.deposit_accounts }}</td>
+                                <td>
+                                    {% if stats.deposit_accounts > 0 %}
+                                    <span class="badge bg-success">Populated</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">Empty</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('source_data.deposits', report_id=report.id) }}" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-eye"></i> View
+                                    </a>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><i class="bi bi-bank"></i> Loan Accounts</td>
+                                <td>Loans and advances to customers</td>
+                                <td class="text-center font-monospace">{{ stats.loan_accounts }}</td>
+                                <td>
+                                    {% if stats.loan_accounts > 0 %}
+                                    <span class="badge bg-success">Populated</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">Empty</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('source_data.loans', report_id=report.id) }}" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-eye"></i> View
+                                    </a>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><i class="bi bi-arrow-down-circle"></i> Due from Banks</td>
+                                <td>Interbank placements and loans</td>
+                                <td class="text-center font-monospace">{{ stats.due_from_banks }}</td>
+                                <td>
+                                    {% if stats.due_from_banks > 0 %}
+                                    <span class="badge bg-success">Populated</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">Empty</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('source_data.due_from_banks', report_id=report.id) }}" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-eye"></i> View
+                                    </a>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><i class="bi bi-arrow-up-circle"></i> Due to Banks</td>
+                                <td>Interbank takings and borrowings</td>
+                                <td class="text-center font-monospace">{{ stats.due_to_banks }}</td>
+                                <td>
+                                    {% if stats.due_to_banks > 0 %}
+                                    <span class="badge bg-success">Populated</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">Empty</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('source_data.due_to_banks', report_id=report.id) }}" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-eye"></i> View
+                                    </a>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><i class="bi bi-file-earmark-text"></i> Negotiable Instruments</td>
+                                <td>NCDs, bills, bonds held or issued</td>
+                                <td class="text-center font-monospace">{{ stats.negotiable_instruments }}</td>
+                                <td>
+                                    {% if stats.negotiable_instruments > 0 %}
+                                    <span class="badge bg-success">Populated</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">Empty</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-secondary" disabled>
+                                        <i class="bi bi-eye"></i> View (Coming Soon)
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><i class="bi bi-arrow-left-right"></i> Repo Transactions</td>
+                                <td>Repo and reverse repo transactions</td>
+                                <td class="text-center font-monospace">{{ stats.repo_transactions }}</td>
+                                <td>
+                                    {% if stats.repo_transactions > 0 %}
+                                    <span class="badge bg-success">Populated</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">Empty</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-secondary" disabled>
+                                        <i class="bi bi-eye"></i> View (Coming Soon)
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><i class="bi bi-shield-exclamation"></i> Off-Balance Sheet</td>
+                                <td>Contingent items and derivatives</td>
+                                <td class="text-center font-monospace">{{ stats.off_balance_sheet }}</td>
+                                <td>
+                                    {% if stats.off_balance_sheet > 0 %}
+                                    <span class="badge bg-success">Populated</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">Empty</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-secondary" disabled>
+                                        <i class="bi bi-eye"></i> View (Coming Soon)
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><i class="bi bi-journal-book"></i> General Ledger</td>
+                                <td>GL accounts (capital, reserves, etc.)</td>
+                                <td class="text-center font-monospace">{{ stats.gl_accounts }}</td>
+                                <td>
+                                    {% if stats.gl_accounts > 0 %}
+                                    <span class="badge bg-success">Populated</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">Empty</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('source_data.gl_accounts', report_id=report.id) }}" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-eye"></i> View
+                                    </a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Actions -->
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-lightning"></i> Actions
+            </div>
+            <div class="card-body">
+                <a href="{{ url_for('source_data.aggregate_report', report_id=report.id) }}" class="btn btn-warning me-2">
+                    <i class="bi bi-calculator"></i> Run Aggregation
+                </a>
+                <a href="{{ url_for('source_data.import_data', report_id=report.id) }}" class="btn btn-primary me-2">
+                    <i class="bi bi-upload"></i> Import More Data
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

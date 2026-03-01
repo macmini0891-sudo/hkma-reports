@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+
+{% block title %}Edit GL Account - {{ report.institution.institution_code }} - HKMA Regulatory Reporting{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb -->
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Dashboard</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('main.reports') }}">Reports</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('reports.view_report', id=report.id) }}">{{ report.report_date.strftime('%Y-%m') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('source_data.data_sources', report_id=report.id) }}">Data Sources</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('source_data.gl_accounts', report_id=report.id) }}">GL Accounts</a></li>
+        <li class="breadcrumb-item active">Edit {{ gl_account.gl_account_code }}</li>
+    </ol>
+</nav>
+
+<!-- Header -->
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h1 class="display-6 fw-bold">
+            <i class="bi bi-pencil-square"></i> Edit General Ledger Account
+        </h1>
+    </div>
+    <div class="col-md-4 text-end">
+        <a href="{{ url_for('source_data.gl_accounts', report_id=report.id) }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to GL Accounts
+        </a>
+    </div>
+</div>
+
+<!-- Edit Form -->
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-journal-book"></i> {{ gl_account.gl_account_code }} - {{ gl_account.gl_account_name }}
+            </div>
+            <div class="card-body">
+                <form method="POST" action="">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">GL Account Code</label>
+                            <input type="text" name="gl_account_code" class="form-control font-monospace" value="{{ gl_account.gl_account_code }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Account Name</label>
+                            <input type="text" name="gl_account_name" class="form-control" value="{{ gl_account.gl_account_name }}" required>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Account Category</label>
+                            <select name="account_category" class="form-select" required>
+                                <option value="">- Select Category -</option>
+                                <option value="capital" {{ 'selected' if gl_account.account_category == 'capital' }}>Capital (Item 1.1)</option>
+                                <option value="reserves" {{ 'selected' if gl_account.account_category == 'reserves' }}>Reserves (Item 1.2)</option>
+                                <option value="retained_earnings" {{ 'selected' if gl_account.account_category == 'retained_earnings' }}>Retained Earnings (Item 1.3)</option>
+                                <option value="qualifying_capital" {{ 'selected' if gl_account.account_category == 'qualifying_capital' }}>Qualifying Capital Instruments (Item 2)</option>
+                                <option value="other_capital" {{ 'selected' if gl_account.account_category == 'other_capital' }}>Other Capital Instruments (Item 3)</option>
+                                <option value="notes_in_circulation" {{ 'selected' if gl_account.account_category == 'notes_in_circulation' }}>Notes in Circulation (Item 4)</option>
+                                <option value="cash" {{ 'selected' if gl_account.account_category == 'cash' }}>Cash (Item 12)</option>
+                                <option value="govt_certificate" {{ 'selected' if gl_account.account_category == 'govt_certificate' }}>Govt Certificate (Item 13)</option>
+                                <option value="fixed_assets" {{ 'selected' if gl_account.account_category == 'fixed_assets' }}>Fixed Assets</option>
+                                <option value="bank_premises" {{ 'selected' if gl_account.account_category == 'bank_premises' }}>Bank Premises</option>
+                                <option value="investments" {{ 'selected' if gl_account.account_category == 'investments' }}>Investments</option>
+                                <option value="suspense" {{ 'selected' if gl_account.account_category == 'suspense' }}>Suspense Accounts</option>
+                                <option value="accrued_interest_receivable" {{ 'selected' if gl_account.account_category == 'accrued_interest_receivable' }}>Accrued Interest Receivable</option>
+                                <option value="accrued_interest_payable" {{ 'selected' if gl_account.account_category == 'accrued_interest_payable' }}>Accrued Interest Payable</option>
+                                <option value="provisions" {{ 'selected' if gl_account.account_category == 'provisions' }}>Provisions</option>
+                                <option value="other_liabilities" {{ 'selected' if gl_account.account_category == 'other_liabilities' }}>Other Liabilities (Item 10)</option>
+                                <option value="other_assets" {{ 'selected' if gl_account.account_category == 'other_assets' }}>Other Assets (Item 22)</option>
+                            </select>
+                            <div class="form-text">Determines which MA(BS)1 item this GL account maps to</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Currency</label>
+                            <select name="currency" class="form-select" required>
+                                <option value="HKD" {{ 'selected' if gl_account.currency == 'HKD' }}>HKD</option>
+                                <option value="USD" {{ 'selected' if gl_account.currency == 'USD' }}>USD</option>
+                                <option value="CNY" {{ 'selected' if gl_account.currency == 'CNY' }}>CNY</option>
+                                <option value="EUR" {{ 'selected' if gl_account.currency == 'EUR' }}>EUR</option>
+                                <option value="JPY" {{ 'selected' if gl_account.currency == 'JPY' }}>JPY</option>
+                                <option value="GBP" {{ 'selected' if gl_account.currency == 'GBP' }}>GBP</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Balance</label>
+                            <input type="number" name="balance" class="form-control text-end font-monospace {{ 'text-danger' if gl_account.balance < 0 else '' }}" step="0.01" 
+                                   value="{{ "%.2f"|format(gl_account.balance) }}" required>
+                            <div class="form-text">Positive for assets, negative for liabilities</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">HKD Equivalent</label>
+                            <input type="number" name="hkd_equivalent" class="form-control text-end font-monospace fw-bold {{ 'text-danger' if gl_account.hkd_equivalent < 0 else '' }}" step="0.01" 
+                                   value="{{ "%.2f"|format(gl_account.hkd_equivalent) }}" required>
+                            <div class="form-text">This is the amount used for MA(BS)1 aggregation</div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Provision Type</label>
+                        <div class="form-check">
+                            <input type="checkbox" name="is_specific_provision" class="form-check-input" id="is_specific_provision" 
+                                   {{ 'checked' if gl_account.is_specific_provision }}>
+                            <label class="form-check-label" for="is_specific_provision">Specific Provision</label>
+                        </div>
+                        <div class="form-check">
+                            <input type="checkbox" name="is_country_risk_provision" class="form-check-input" id="is_country_risk_provision" 
+                                   {{ 'checked' if gl_account.is_country_risk_provision }}>
+                            <label class="form-check-label" for="is_country_risk_provision">Country Risk Provision</label>
+                        </div>
+                        <div class="form-check">
+                            <input type="checkbox" name="is_general_provision" class="form-check-input" id="is_general_provision" 
+                                   {{ 'checked' if gl_account.is_general_provision }}>
+                            <label class="form-check-label" for="is_general_provision">General Provision</label>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-warning">
+                        <i class="bi bi-exclamation-triangle"></i>
+                        <strong>After saving:</strong> You must 
+                        <a href="{{ url_for('source_data.aggregate_report', report_id=report.id) }}" class="alert-link">run aggregation</a> 
+                        for changes to appear in the MA(BS)1 report.
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('source_data.gl_accounts', report_id=report.id) }}" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Save Changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Category Help -->
+        <div class="card mt-4">
+            <div class="card-header bg-info text-white">
+                <i class="bi bi-info-circle"></i> MA(BS)1 Mapping Guide
+            </div>
+            <div class="card-body">
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th>MA(BS)1 Item</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Capital</td><td>Item 1.1 - Paid-up capital</td></tr>
+                        <tr><td>Reserves</td><td>Item 1.2 - Reserves</td></tr>
+                        <tr><td>Retained Earnings</td><td>Item 1.3 - Retained earnings/accumulated losses</td></tr>
+                        <tr><td>Qualifying Capital</td><td>Item 2 - Qualifying capital instruments</td></tr>
+                        <tr><td>Other Capital</td><td>Item 3 - Other capital instruments</td></tr>
+                        <tr><td>Notes in Circulation</td><td>Item 4 - Notes in circulation</td></tr>
+                        <tr><td>Cash</td><td>Item 12 - Cash</td></tr>
+                        <tr><td>Govt Certificate</td><td>Item 13 - Government certificate of indebtedness</td></tr>
+                        <tr><td>Other Liabilities</td><td>Item 10 - Other liabilities</td></tr>
+                        <tr><td>Other Assets</td><td>Item 22 - Other assets</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+
+{% block title %}Adjust Value - {{ item_code }} ({{ currency.upper() }}) - {{ report.institution.institution_code }}{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb -->
+{% set part_name = 'Part I' %}
+{% set part_url = url_for('reports.page_parts_i_ii', id=report.id) %}
+{% if item_code.startswith('X.') %}
+    {% set part_name = 'Part X' %}
+    {% set part_url = url_for('reports.page_part_x', id=report.id) %}
+{% elif item_code.startswith('IX.') %}
+    {% set part_name = 'Part IX' %}
+    {% set part_url = url_for('reports.page_part_ix', id=report.id) %}
+{% elif item_code.startswith(('III.', 'IV.', 'V.', 'VI.')) %}
+    {% set part_name = 'Parts III-VI' %}
+    {% set part_url = url_for('reports.page_parts_iii_vi', id=report.id) %}
+{% elif item_code.startswith(('VII.', 'VIII.')) %}
+    {% set part_name = 'Parts VII-VIII' %}
+    {% set part_url = url_for('reports.page_parts_vii_viii', id=report.id) %}
+{% elif item_code[0].isdigit() and item_code.split('.')[0]|int >= 12 %}
+    {% set part_name = 'Part II' %}
+    {% set part_url = url_for('reports.page_parts_i_ii', id=report.id) %}
+{% endif %}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Dashboard</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('main.reports') }}">Reports</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('reports.view_report', id=report.id) }}">{{ report.report_date.strftime('%Y-%m') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ part_url }}">{{ part_name }}</a></li>
+        <li class="breadcrumb-item active">Adjust: {{ item_code }} ({{ currency.upper() }})</li>
+    </ol>
+</nav>
+
+<!-- Header -->
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h1 class="display-6 fw-bold">
+            <i class="bi bi-pencil-square"></i> Adjust Cell Value
+        </h1>
+        <h4 class="text-muted">{{ item_code }}: {{ item_name }}</h4>
+        <p class="mb-0">
+            <span class="badge bg-info">{{ item_type }}</span>
+            <span class="badge bg-primary">Currency: {{ currency.upper() }}</span>
+        </p>
+    </div>
+    <div class="col-md-4 text-end">
+        <a href="{{ part_url }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Report
+        </a>
+    </div>
+</div>
+
+<!-- Current Value -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <i class="bi bi-eye"></i> Current {{ currency.upper() }} Value
+            </div>
+            <div class="card-body text-center">
+                <div class="display-4 font-monospace">
+                    {{ "{:,.2f}".format(current_values[currency]) }}
+                </div>
+                <div class="text-muted">{{ 'HKD' if currency == 'hkd' else ('USD' if currency == 'usd' else 'Other') }} ({{ "HKD'000" if currency == 'hkd' else ("USD'000" if currency == 'usd' else "HKD'000 equiv") }})
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card bg-light">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> Other Values
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-4">
+                        <div class="text-muted small">HK$</div>
+                        <div class="font-monospace">{{ "{:,.2f}".format(current_values.hkd) }}</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="text-muted small">US$</div>
+                        <div class="font-monospace">{{ "{:,.2f}".format(current_values.usd) }}</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="text-muted small">Other</div>
+                        <div class="font-monospace">{{ "{:,.2f}".format(current_values.other) }}</div>
+                    </div>
+                </div>
+                <hr>
+                <div class="text-center">
+                    <div class="text-muted small">Total (HK$'000)</div>
+                    <div class="fs-4 font-monospace fw-bold">{{ "{:,.2f}".format(current_values.total) }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Adjustment Form -->
+<div class="row">
+    <div class="col-md-8">
+        <div class="card border-primary">
+            <div class="card-header bg-primary text-white">
+                <i class="bi bi-pencil"></i> Enter New {{ currency.upper() }} Value
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('reports.adjust_cell', report_id=report.id, item_code=item_code, currency=currency) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    
+                    <div class="mb-4">
+                        <label for="new_value" class="form-label fs-5">
+                            {% if currency == 'hkd' %}
+                                <i class="bi bi-currency-dollar"></i> HK$ (HKD'000)
+                            {% elif currency == 'usd' %}
+                                <i class="bi bi-currency-dollar"></i> US$ (USD'000)
+                            {% else %}
+                                <i class="bi bi-currency-exchange"></i> Other Currencies (HKD'000 equiv)
+                            {% endif %}
+                        </label>
+                        <input type="number" class="form-control form-control-lg" id="new_value" name="new_value" 
+                               value="{{ current_values[currency] }}" step="0.01" min="0" autofocus>
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> 
+                        <strong>Note:</strong> After saving, the Total will be automatically recalculated, and all dependent calculated fields will be updated.
+                    </div>
+                    
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ part_url }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-circle"></i> Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-check-circle"></i> Save Changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card bg-light">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> Adjustment Information
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-0">
+                    <li class="mb-2">
+                        <strong>Report ID:</strong> {{ report.id }}
+                    </li>
+                    <li class="mb-2">
+                        <strong>Institution:</strong> {{ report.institution.institution_name }}
+                    </li>
+                    <li class="mb-2">
+                        <strong>Report Date:</strong> {{ report.report_date.strftime('%Y-%m-%d') }}
+                    </li>
+                    <li class="mb-2">
+                        <strong>Status:</strong> 
+                        <span class="badge bg-{{ 'success' if report.status == 'submitted' else 'warning' }}">
+                            {{ report.status.title() }}
+                        </span>
+                    </li>
+                    <li class="mb-2">
+                        <strong>Last Adjusted:</strong> 
+                        {{ adjustment_logs[0].adjusted_at.strftime('%Y-%m-%d %H:%M') if adjustment_logs else 'Never' }}
+                    </li>
+                </ul>
+            </div>
+        </div>
+        
+        {% if adjustment_logs %}
+        <div class="card mt-3">
+            <div class="card-header">
+                <i class="bi bi-clock-history"></i> Adjustment History
+            </div>
+            <div class="card-body p-0">
+                <ul class="list-group list-group-flush">
+                    {% for log in adjustment_logs[:5] %}
+                    <li class="list-group-item small">
+                        <div class="d-flex justify-content-between">
+                            <span>{{ log.field_name.replace('amount_', '').upper() }}</span>
+                            <span class="text-muted">{{ log.adjusted_at.strftime('%m-%d %H:%M') }}</span>
+                        </div>
+                        <div class="text-muted">
+                            {{ "{:,.2f}".format(log.old_value) if log.old_value else '-' }} 
+                            <i class="bi bi-arrow-right"></i> 
+                            {{ "{:,.2f}".format(log.new_value) if log.new_value else '-' }}
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

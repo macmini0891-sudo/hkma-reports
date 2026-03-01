@@ -1,0 +1,120 @@
+{% extends "reports/spreadsheet_base.html" %}
+
+{% block page_title %}Parts III-VI - Memorandum Items{% endblock %}
+
+{% block spreadsheet_content %}
+<!-- PART III: Foreign currency swap and HK$ customer deposits -->
+<tr class="part-header">
+    <td colspan="6">III. Foreign currency swap and HK$ customer deposits</td>
+</tr>
+<tr class="subsection-row">
+    <td colspan="6">(those simultaneously being reported in liability item 6, except items (a) 2 and (b) below)</td>
+</tr>
+<tr class="section-row">
+    <td class="cell-item">III.a</td>
+    <td class="cell-desc">Foreign currency swap deposits from customers</td>
+    <td></td><td></td><td></td><td></td>
+</tr>
+{{ render_spreadsheet_row('III.a.1', '&nbsp;&nbsp;&nbsp;&nbsp;Booked locally', all_items, report) }}
+{{ render_spreadsheet_row('III.a.2', '&nbsp;&nbsp;&nbsp;&nbsp;Booked offshore', all_items, report) }}
+{{ render_spreadsheet_row('III.b', 'Hong Kong dollar customer deposits booked offshore', all_items, report) }}
+
+<!-- PART IV: Changes in liability and holding of NCDs -->
+<tr class="part-header">
+    <td colspan="6">IV. Changes in liability and holding of NCDs</td>
+</tr>
+<tr class="subsection-row">
+    <td colspan="6">(liability item 9.1 and asset item 18)</td>
+</tr>
+<tr class="section-row">
+    <td class="cell-item">IV.a</td>
+    <td class="cell-desc">Changes in liability on NCDs</td>
+    <td></td><td></td><td></td><td></td>
+</tr>
+{{ render_spreadsheet_row('IV.a.1a', '&nbsp;&nbsp;&nbsp;&nbsp;Issued (Floating rate)', all_items, report) }}
+{{ render_spreadsheet_row('IV.a.1b', '&nbsp;&nbsp;&nbsp;&nbsp;Issued (Fixed rate)', all_items, report) }}
+{{ render_total_row('IV.a.1c', '&nbsp;&nbsp;&nbsp;&nbsp;Issued (Total)', all_items, report) }}
+{{ render_spreadsheet_row('IV.a.2', '&nbsp;&nbsp;&nbsp;&nbsp;Redemption (including early and final)', all_items, report) }}
+{{ render_spreadsheet_row('IV.a.3', '&nbsp;&nbsp;&nbsp;&nbsp;Repurchase', all_items, report) }}
+{{ render_spreadsheet_row('IV.a.4', '&nbsp;&nbsp;&nbsp;&nbsp;Sale of repurchased NCDs', all_items, report) }}
+{{ render_total_row('IV.a.5', '&nbsp;&nbsp;&nbsp;&nbsp;Net change in month', all_items, report) }}
+
+<tr class="section-row">
+    <td class="cell-item">IV.b</td>
+    <td class="cell-desc">Changes in holding of NCDs</td>
+    <td></td><td></td><td></td><td></td>
+</tr>
+{{ render_spreadsheet_row('IV.b.1a', '&nbsp;&nbsp;&nbsp;&nbsp;Primary market - Licensed banks in HK', all_items, report) }}
+{{ render_spreadsheet_row('IV.b.1b', '&nbsp;&nbsp;&nbsp;&nbsp;Primary market - Restricted licence banks in HK', all_items, report) }}
+{{ render_spreadsheet_row('IV.b.1c', '&nbsp;&nbsp;&nbsp;&nbsp;Primary market - Deposit-taking companies in HK', all_items, report) }}
+{{ render_spreadsheet_row('IV.b.1d', '&nbsp;&nbsp;&nbsp;&nbsp;Primary market - Banks outside HK', all_items, report) }}
+{{ render_total_row('IV.b.1e', '&nbsp;&nbsp;&nbsp;&nbsp;Primary market - Total', all_items, report) }}
+{{ render_spreadsheet_row('IV.b.2a', '&nbsp;&nbsp;&nbsp;&nbsp;Secondary market purchases - In Hong Kong', all_items, report) }}
+{{ render_spreadsheet_row('IV.b.2b', '&nbsp;&nbsp;&nbsp;&nbsp;Secondary market purchases - Outside Hong Kong', all_items, report) }}
+{{ render_total_row('IV.b.2c', '&nbsp;&nbsp;&nbsp;&nbsp;Secondary market purchases - Total', all_items, report) }}
+{{ render_spreadsheet_row('IV.b.3a', '&nbsp;&nbsp;&nbsp;&nbsp;Secondary market sales - In Hong Kong', all_items, report) }}
+{{ render_spreadsheet_row('IV.b.3b', '&nbsp;&nbsp;&nbsp;&nbsp;Secondary market sales - Outside Hong Kong', all_items, report) }}
+{{ render_total_row('IV.b.3c', '&nbsp;&nbsp;&nbsp;&nbsp;Secondary market sales - Total', all_items, report) }}
+{{ render_spreadsheet_row('IV.b.4a', '&nbsp;&nbsp;&nbsp;&nbsp;Final redemption - Issued by AIs in HK', all_items, report) }}
+{{ render_spreadsheet_row('IV.b.4b', '&nbsp;&nbsp;&nbsp;&nbsp;Final redemption - Issued by banks outside HK', all_items, report) }}
+{{ render_total_row('IV.b.4c', '&nbsp;&nbsp;&nbsp;&nbsp;Final redemption - Total', all_items, report) }}
+{{ render_total_row('IV.b.5', '&nbsp;&nbsp;&nbsp;&nbsp;Total change in month', all_items, report) }}
+
+<!-- PART V: Value of securities -->
+<tr class="part-header">
+    <td colspan="6">V. Value of securities</td>
+</tr>
+<tr class="section-row">
+    <td class="cell-item">V.a</td>
+    <td class="cell-desc">Securities sold under repo agreements</td>
+    <td></td><td></td><td></td><td></td>
+</tr>
+{{ render_spreadsheet_row('V.a.1', '&nbsp;&nbsp;&nbsp;&nbsp;Government bills, notes and bonds', all_items, report) }}
+{{ render_spreadsheet_row('V.a.2', '&nbsp;&nbsp;&nbsp;&nbsp;NCDs', all_items, report) }}
+{{ render_spreadsheet_row('V.a.3', '&nbsp;&nbsp;&nbsp;&nbsp;Other debt instruments', all_items, report) }}
+{{ render_total_row('V.a.4', '&nbsp;&nbsp;&nbsp;&nbsp;Total', all_items, report) }}
+
+<tr class="section-row">
+    <td class="cell-item">V.b</td>
+    <td class="cell-desc">Unmatured purchases of securities</td>
+    <td></td><td></td><td></td><td></td>
+</tr>
+{{ render_spreadsheet_row('V.b.1', '&nbsp;&nbsp;&nbsp;&nbsp;Government bills, notes and bonds', all_items, report) }}
+{{ render_spreadsheet_row('V.b.2a', '&nbsp;&nbsp;&nbsp;&nbsp;Unmatured purchases of NCDs - Licensed banks in HK', all_items, report) }}
+{{ render_spreadsheet_row('V.b.2b', '&nbsp;&nbsp;&nbsp;&nbsp;Unmatured purchases of NCDs - Restricted licence banks', all_items, report) }}
+{{ render_spreadsheet_row('V.b.2c', '&nbsp;&nbsp;&nbsp;&nbsp;Unmatured purchases of NCDs - Deposit-taking companies', all_items, report) }}
+{{ render_spreadsheet_row('V.b.2d', '&nbsp;&nbsp;&nbsp;&nbsp;Unmatured purchases of NCDs - Banks outside HK', all_items, report) }}
+{{ render_total_row('V.b.2e', '&nbsp;&nbsp;&nbsp;&nbsp;Unmatured purchases of NCDs - Total', all_items, report) }}
+{{ render_spreadsheet_row('V.b.3', '&nbsp;&nbsp;&nbsp;&nbsp;Other debt instruments', all_items, report) }}
+{{ render_total_row('V.b.4', '&nbsp;&nbsp;&nbsp;&nbsp;Total', all_items, report) }}
+
+<tr class="section-row">
+    <td class="cell-item">V.c</td>
+    <td class="cell-desc">Securities acquired under reverse repo agreements</td>
+    <td></td><td></td><td></td><td></td>
+</tr>
+{{ render_spreadsheet_row('V.c.1', '&nbsp;&nbsp;&nbsp;&nbsp;Government bills, notes and bonds', all_items, report) }}
+{{ render_spreadsheet_row('V.c.2', '&nbsp;&nbsp;&nbsp;&nbsp;NCDs', all_items, report) }}
+{{ render_spreadsheet_row('V.c.3', '&nbsp;&nbsp;&nbsp;&nbsp;Other debt instruments', all_items, report) }}
+{{ render_total_row('V.c.4', '&nbsp;&nbsp;&nbsp;&nbsp;Total', all_items, report) }}
+
+<tr class="section-row">
+    <td class="cell-item">V.d</td>
+    <td class="cell-desc">Unmatured sales of securities</td>
+    <td></td><td></td><td></td><td></td>
+</tr>
+{{ render_spreadsheet_row('V.d.1', '&nbsp;&nbsp;&nbsp;&nbsp;Government bills, notes and bonds', all_items, report) }}
+{{ render_spreadsheet_row('V.d.2a', '&nbsp;&nbsp;&nbsp;&nbsp;Unmatured sales of NCDs - Licensed banks in HK', all_items, report) }}
+{{ render_spreadsheet_row('V.d.2b', '&nbsp;&nbsp;&nbsp;&nbsp;Unmatured sales of NCDs - Restricted licence banks', all_items, report) }}
+{{ render_spreadsheet_row('V.d.2c', '&nbsp;&nbsp;&nbsp;&nbsp;Unmatured sales of NCDs - Deposit-taking companies', all_items, report) }}
+{{ render_spreadsheet_row('V.d.2d', '&nbsp;&nbsp;&nbsp;&nbsp;Unmatured sales of NCDs - Banks outside HK', all_items, report) }}
+{{ render_total_row('V.d.2e', '&nbsp;&nbsp;&nbsp;&nbsp;Unmatured sales of NCDs - Total', all_items, report) }}
+{{ render_spreadsheet_row('V.d.3', '&nbsp;&nbsp;&nbsp;&nbsp;Other debt instruments', all_items, report) }}
+{{ render_total_row('V.d.4', '&nbsp;&nbsp;&nbsp;&nbsp;Total', all_items, report) }}
+
+<!-- PART VI: Market makers' short position -->
+<tr class="part-header">
+    <td colspan="6">VI. Market makers' short position</td>
+</tr>
+{{ render_spreadsheet_row('VI.a', 'Hong Kong Government bills, notes and bonds', all_items, report) }}
+{% endblock %}

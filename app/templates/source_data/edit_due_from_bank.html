@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Due From Bank - {{ report.institution.institution_code }} - HKMA Regulatory Reporting{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb -->
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Dashboard</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('main.reports') }}">Reports</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('reports.view_report', id=report.id) }}">{{ report.report_date.strftime('%Y-%m') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('source_data.data_sources', report_id=report.id) }}">Data Sources</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('source_data.due_from_banks', report_id=report.id) }}">Due From Banks</a></li>
+        <li class="breadcrumb-item active">Edit {{ placement.placement_reference }}</li>
+    </ol>
+</nav>
+
+<!-- Header -->
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h1 class="display-6 fw-bold">
+            <i class="bi bi-pencil-square"></i> Edit Due From Bank
+        </h1>
+    </div>
+    <div class="col-md-4 text-end">
+        <a href="{{ url_for('source_data.due_from_banks', report_id=report.id) }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to List
+        </a>
+    </div>
+</div>
+
+<!-- Edit Form -->
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-arrow-down-circle"></i> {{ placement.placement_reference }}
+            </div>
+            <div class="card-body">
+                <form method="POST" action="">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Placement Reference</label>
+                            <input type="text" name="placement_reference" class="form-control" value="{{ placement.placement_reference }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Counterparty</label>
+                            <select name="counterparty_id" class="form-select">
+                                <option value="">- Select Counterparty -</option>
+                                {% for cp in counterparties %}
+                                <option value="{{ cp.id }}" {{ 'selected' if placement.counterparty_id == cp.id }}>
+                                    {{ cp.counterparty_code }} - {{ cp.counterparty_name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Currency</label>
+                            <select name="currency" class="form-select" required>
+                                <option value="HKD" {{ 'selected' if placement.currency == 'HKD' }}>HKD</option>
+                                <option value="USD" {{ 'selected' if placement.currency == 'USD' }}>USD</option>
+                                <option value="CNY" {{ 'selected' if placement.currency == 'CNY' }}>CNY</option>
+                                <option value="EUR" {{ 'selected' if placement.currency == 'EUR' }}>EUR</option>
+                                <option value="JPY" {{ 'selected' if placement.currency == 'JPY' }}>JPY</option>
+                                <option value="GBP" {{ 'selected' if placement.currency == 'GBP' }}>GBP</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Amount</label>
+                            <input type="number" name="amount" class="form-control text-end" step="0.01" 
+                                   value="{{ "%.2f"|format(placement.amount) }}" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">HKD Equivalent</label>
+                            <input type="number" name="hkd_equivalent" class="form-control text-end font-monospace fw-bold" step="0.01" 
+                                   value="{{ "%.2f"|format(placement.hkd_equivalent) }}" required>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Counterparty Category</label>
+                            <select name="counterparty_category" class="form-select">
+                                <option value="">- Select -</option>
+                                <option value="connected_ai_hk" {{ 'selected' if placement.counterparty_category == 'connected_ai_hk' }}>Connected AI in HK</option>
+                                <option value="other_ai_hk" {{ 'selected' if placement.counterparty_category == 'other_ai_hk' }}>Other AI in HK</option>
+                                <option value="overseas_office" {{ 'selected' if placement.counterparty_category == 'overseas_office' }}>Overseas Office</option>
+                                <option value="other_bank_outside_hk" {{ 'selected' if placement.counterparty_category == 'other_bank_outside_hk' }}>Other Bank Outside HK</option>
+                            </select>
+                            <div class="form-text">Determines MA(BS)1 mapping (17.1, 17.2, 17.3, 17.4)</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Maturity Bucket</label>
+                            <select name="maturity_bucket" class="form-select">
+                                <option value="">- Select -</option>
+                                <option value="on_demand" {{ 'selected' if placement.maturity_bucket == 'on_demand' }}>On Demand</option>
+                                <option value="up_to_1_month" {{ 'selected' if placement.maturity_bucket == 'up_to_1_month' }}>Up to 1 Month</option>
+                                <option value="1_to_3_months" {{ 'selected' if placement.maturity_bucket == '1_to_3_months' }}>1 to 3 Months</option>
+                                <option value="3_to_12_months" {{ 'selected' if placement.maturity_bucket == '3_to_12_months' }}>3 to 12 Months</option>
+                                <option value="over_1_year" {{ 'selected' if placement.maturity_bucket == 'over_1_year' }}>Over 1 Year</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" name="is_callable_on_demand" class="form-check-input" id="is_callable_on_demand" 
+                               {{ 'checked' if placement.is_callable_on_demand }}>
+                        <label class="form-check-label" for="is_callable_on_demand">Callable on Demand</label>
+                    </div>
+
+                    <div class="alert alert-warning">
+                        <i class="bi bi-exclamation-triangle"></i>
+                        <strong>After saving:</strong> You must 
+                        <a href="{{ url_for('source_data.aggregate_report', report_id=report.id) }}" class="alert-link">run aggregation</a> 
+                        for changes to appear in the MA(BS)1 report.
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('source_data.due_from_banks', report_id=report.id) }}" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Save Changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block title %}Adjustment History - HKMA Regulatory Reporting{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-clock-history"></i> Adjustment History</span>
+        <div>
+            <a href="{{ url_for('main.index') }}" class="btn btn-light btn-sm">
+                <i class="bi bi-house"></i> Dashboard
+            </a>
+            <a href="{{ url_for('main.reports') }}" class="btn btn-light btn-sm">
+                <i class="bi bi-file-earmark-text"></i> Reports
+            </a>
+        </div>
+    </div>
+    <div class="card-body">
+        <!-- Filters -->
+        <form method="GET" action="{{ url_for('main.adjustments') }}" class="row g-3 mb-4">
+            <div class="col-md-4">
+                <label for="report_id" class="form-label">Report</label>
+                <select name="report_id" id="report_id" class="form-select">
+                    <option value="">All Reports</option>
+                    {% for report in reports %}
+                    <option value="{{ report.id }}" {{ 'selected' if filter_report_id == report.id else '' }}>
+                        {{ report.institution.name }} - {{ report.report_date.strftime('%Y-%m') }} ({{ report.status }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label for="item_code" class="form-label">Item Code</label>
+                <input type="text" name="item_code" id="item_code" class="form-control" 
+                       value="{{ filter_item_code or '' }}" placeholder="e.g., X.1.1, I.1, II.2">
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary me-2">
+                    <i class="bi bi-filter"></i> Filter
+                </button>
+                <a href="{{ url_for('main.adjustments') }}" class="btn btn-secondary">
+                    <i class="bi bi-x-circle"></i> Clear
+                </a>
+            </div>
+        </form>
+
+        {% if filter_item_code %}
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle"></i> 
+            Showing adjustments for item: <strong>{{ filter_item_code }}</strong>
+            {% if filter_report_id %}
+            in report ID: <strong>{{ filter_report_id }}</strong>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% if adjustments %}
+        <div class="table-responsive">
+            <table class="table table-striped table-hover">
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Report</th>
+                        <th>Item Code</th>
+                        <th>Currency</th>
+                        <th class="text-end">Old Value</th>
+                        <th class="text-end">New Value</th>
+                        <th class="text-end">Change</th>
+                        <th>Reason</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for adj in adjustments %}
+                    <tr>
+                        <td>{{ adj.adjusted_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>
+                            <a href="{{ url_for('reports.view_report', id=adj.report_id) }}">
+                                {{ adj.report.institution.name }} - {{ adj.report.report_date.strftime('%Y-%m') }}
+                            </a>
+                        </td>
+                        <td><code>{{ adj.item_code }}</code></td>
+                        <td>
+                            <span class="badge bg-{{ 'primary' if adj.currency == 'HKD' else 'info' if adj.currency == 'USD' else 'secondary' }}">
+                                {{ adj.currency }}
+                            </span>
+                        </td>
+                        <td class="text-end text-muted">{{ "{:,.2f}".format(adj.old_value) if adj.old_value else '-' }}</td>
+                        <td class="text-end fw-bold">{{ "{:,.2f}".format(adj.new_value) if adj.new_value else '-' }}</td>
+                        <td class="text-end">
+                            {% set change = (adj.new_value or 0) - (adj.old_value or 0) %}
+                            {% if change > 0 %}
+                            <span class="text-success">+{{ "{:,.2f}".format(change) }}</span>
+                            {% elif change < 0 %}
+                            <span class="text-danger">{{ "{:,.2f}".format(change) }}</span>
+                            {% else %}
+                            <span class="text-muted">0.00</span>
+                            {% endif %}
+                        </td>
+                        <td><small>{{ adj.reason or '-' }}</small></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="alert alert-light text-center py-5">
+            <i class="bi bi-inbox display-4 text-muted"></i>
+            <p class="mt-3 text-muted">
+                {% if filter_item_code or filter_report_id %}
+                No adjustments found matching the current filters.
+                {% else %}
+                No adjustment history available.
+                {% endif %}
+            </p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

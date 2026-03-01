@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+
+{% block title %}Deposit Accounts - {{ report.institution.institution_code }} - HKMA Regulatory Reporting{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb -->
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Dashboard</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('main.reports') }}">Reports</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('reports.view_report', id=report.id) }}">{{ report.report_date.strftime('%Y-%m') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('source_data.data_sources', report_id=report.id) }}">Data Sources</a></li>
+        <li class="breadcrumb-item active">Deposit Accounts</li>
+    </ol>
+</nav>
+
+<!-- Header -->
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h1 class="display-6 fw-bold">
+            <i class="bi bi-cash-stack"></i> Deposit Accounts
+        </h1>
+        <p class="text-muted">
+            <strong>Institution:</strong> {{ report.institution.name }} | 
+            <strong>Report Date:</strong> {{ report.report_date.strftime('%Y-%m-%d') }}
+        </p>
+    </div>
+    <div class="col-md-4 text-end">
+        <a href="{{ url_for('source_data.data_sources', report_id=report.id) }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Data Sources
+        </a>
+    </div>
+</div>
+
+<!-- Info Alert -->
+<div class="alert alert-info">
+    <i class="bi bi-info-circle"></i>
+    <strong>How to use:</strong> Click <i class="bi bi-pencil"></i> to edit any deposit record. After making changes, 
+    <a href="{{ url_for('source_data.aggregate_report', report_id=report.id) }}" class="alert-link">run aggregation</a> 
+    to update the MA(BS)1 report.
+</div>
+
+<!-- Deposits Table -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-table"></i> Deposit Accounts ({{ pagination.total }} records)</span>
+        {% if pagination.pages > 1 %}
+        <span class="badge bg-secondary">Page {{ pagination.page }} of {{ pagination.pages }}</span>
+        {% endif %}
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover table-sm mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Account Number</th>
+                        <th>Counterparty</th>
+                        <th>Type</th>
+                        <th>Currency</th>
+                        <th class="text-end">Principal Balance</th>
+                        <th class="text-end">HKD Equivalent</th>
+                        <th>Maturity</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for deposit in deposits %}
+                    <tr>
+                        <td class="font-monospace">{{ deposit.account_number }}</td>
+                        <td>
+                            {% if deposit.counterparty %}
+                                {{ deposit.counterparty.counterparty_name }}
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge bg-{{ 'primary' if deposit.account_type == 'demand' else 'info' if deposit.account_type == 'savings' else 'secondary' }}">
+                                {{ deposit.account_type|title }}
+                            </span>
+                        </td>
+                        <td class="font-monospace">{{ deposit.currency }}</td>
+                        <td class="text-end font-monospace">{{ "{:,.2f}".format(deposit.principal_balance) }}</td>
+                        <td class="text-end font-monospace fw-bold">{{ "{:,.2f}".format(deposit.hkd_equivalent) }}</td>
+                        <td>
+                            {% if deposit.maturity_bucket %}
+                                {{ deposit.maturity_bucket|replace('_', ' ')|title }}
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge bg-{{ 'success' if deposit.account_status == 'active' else 'warning' if deposit.account_status == 'dormant' else 'secondary' }}">
+                                {{ deposit.account_status|title }}
+                            </span>
+                        </td>
+                        <td>
+                            <a href="{{ url_for('source_data.edit_deposit', report_id=report.id, id=deposit.id) }}" 
+                               class="btn btn-sm btn-outline-primary" title="Edit">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <form method="POST" action="{{ url_for('source_data.delete_deposit', report_id=report.id, id=deposit.id) }}" 
+                                  class="d-inline" onsubmit="return confirm('Delete this deposit account?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="9" class="text-center py-5">
+                            <i class="bi bi-inbox fs-1 text-muted"></i>
+                            <p class="mt-3 text-muted">No deposit accounts found.</p>
+                            <a href="{{ url_for('source_data.import_data', report_id=report.id) }}" class="btn btn-primary">
+                                <i class="bi bi-upload"></i> Import Data
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% if pagination.pages > 1 %}
+    <div class="card-footer">
+        <nav aria-label="Page navigation">
+            <ul class="pagination justify-content-center mb-0">
+                {% if pagination.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('source_data.deposits', report_id=report.id, page=pagination.prev_num) }}">Previous</a>
+                </li>
+                {% else %}
+                <li class="page-item disabled"><span class="page-link">Previous</span></li>
+                {% endif %}
+                
+                {% for page_num in pagination.iter_pages(left_edge=2, left_current=2, right_current=3, right_edge=2) %}
+                    {% if page_num %}
+                        {% if page_num == pagination.page %}
+                        <li class="page-item active"><span class="page-link">{{ page_num }}</span></li>
+                        {% else %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('source_data.deposits', report_id=report.id, page=page_num) }}">{{ page_num }}</a>
+                        </li>
+                        {% endif %}
+                    {% else %}
+                    <li class="page-item disabled"><span class="page-link">...</span></li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if pagination.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('source_data.deposits', report_id=report.id, page=pagination.next_num) }}">Next</a>
+                </li>
+                {% else %}
+                <li class="page-item disabled"><span class="page-link">Next</span></li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Actions -->
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-lightning"></i> Actions
+            </div>
+            <div class="card-body">
+                <a href="{{ url_for('source_data.aggregate_report', report_id=report.id) }}" class="btn btn-warning me-2">
+                    <i class="bi bi-calculator"></i> Run Aggregation
+                </a>
+                <a href="{{ url_for('source_data.import_data', report_id=report.id) }}" class="btn btn-primary me-2">
+                    <i class="bi bi-upload"></i> Import More Data
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

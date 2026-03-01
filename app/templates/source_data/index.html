@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}Source Data Management - HKMA Regulatory Reporting{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <h1 class="display-6 fw-bold">
+            <i class="bi bi-database"></i> Source Data Management
+        </h1>
+        <p class="text-muted">
+            Manage transactional data from core banking systems for MA(BS)1 reporting
+        </p>
+    </div>
+</div>
+
+<!-- Reports List -->
+<div class="card mb-4">
+    <div class="card-header">
+        <i class="bi bi-file-earmark-text"></i> Select a Report to Manage Source Data
+    </div>
+    <div class="card-body">
+        {% if reports %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Institution</th>
+                        <th>Report Date</th>
+                        <th>Status</th>
+                        <th>Source Data</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for report in reports %}
+                    <tr>
+                        <td>{{ report.institution.name }}</td>
+                        <td>{{ report.report_date.strftime('%Y-%m-%d') }}</td>
+                        <td>
+                            <span class="badge bg-{{ 'success' if report.status == 'submitted' else 'warning' }}">
+                                {{ report.status.upper() }}
+                            </span>
+                        </td>
+                        <td>
+                            <a href="{{ url_for('source_data.data_sources', report_id=report.id) }}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-database"></i> View Data Sources
+                            </a>
+                        </td>
+                        <td>
+                            <a href="{{ url_for('reports.view_report', id=report.id) }}" class="btn btn-sm btn-primary">
+                                <i class="bi bi-eye"></i> View Report
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle"></i> No reports found. 
+            <a href="{{ url_for('main.reports') }}">Create a report</a> first to manage source data.
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Source Data Types Overview -->
+<h5 class="mb-3">Source Data Types</h5>
+<div class="row">
+    <div class="col-md-3 mb-3">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-people"></i> Counterparties
+            </div>
+            <div class="card-body">
+                <p class="small text-muted">Banks, customers, and other entities with residency status and country.</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-cash-stack"></i> Deposits & Loans
+            </div>
+            <div class="card-body">
+                <p class="small text-muted">Customer deposits (Item 6) and loans (Item 15) with maturity.</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-arrow-left-right"></i> Interbank
+            </div>
+            <div class="card-body">
+                <p class="small text-muted">Due from/to banks (Items 8, 17) and repo transactions (Items 7, 16).</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-file-earmark-text"></i> Instruments & GL
+            </div>
+            <div class="card-body">
+                <p class="small text-muted">NCDs, bonds, GL accounts for capital, provisions, fixed assets.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle"></i>
+            <strong>Data Flow:</strong>
+            <ol class="mb-0 mt-2">
+                <li>Select a report above to import and manage source data</li>
+                <li>Import data from your core banking systems (counterparties, loans, deposits, GL, etc.)</li>
+                <li>Run the aggregation engine to calculate MA(BS)1 line items automatically</li>
+                <li>Review results and export to Excel for submission to HKMA</li>
+            </ol>
+        </div>
+    </div>
+</div>
+{% endblock %}
